@@ -10,11 +10,19 @@ export const REPEAT_WINDOW_MS = 1500;
  * nuevo llama a `onCode`. Para sumar otra unidad del mismo producto basta con
  * retirarlo y volver a mostrarlo, o usar el botón + del carro.
  */
-export default function ContinuousScanner({ onCode }: { onCode: (code: string) => void }) {
+export default function ContinuousScanner({
+  onCode,
+  fallback = "Busca los productos por nombre.",
+}: {
+  onCode: (code: string) => void;
+  /** Qué hacer sin cámara en esta pantalla (aquí no hay opción de foto). */
+  fallback?: string;
+}) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [state, setState] = useState<"starting" | "scanning" | "unavailable">("starting");
   const [message, setMessage] = useState("");
   const handler = useRef(onCode);
+  const fallbackRef = useRef(fallback);
   const last = useRef<{ code: string; at: number }>({ code: "", at: 0 });
 
   useEffect(() => {
@@ -48,9 +56,7 @@ export default function ContinuousScanner({ onCode }: { onCode: (code: string) =
           if (cancelled) return;
           setState("unavailable");
           setMessage(
-            error instanceof CameraUnavailableError
-              ? error.message
-              : "No se pudo abrir la cámara. Busca los productos por nombre.",
+            `${error instanceof CameraUnavailableError ? error.reason : "No se pudo abrir la cámara."} ${fallbackRef.current}`,
           );
         });
     }, 0);
@@ -66,7 +72,11 @@ export default function ContinuousScanner({ onCode }: { onCode: (code: string) =
       <video ref={videoRef} muted playsInline aria-label="Cámara para escanear productos" />
       {state === "scanning" && <span className="pos-camera-line" aria-hidden="true" />}
       {state === "starting" && <p className="pos-camera-msg">Abriendo la cámara…</p>}
-      {state === "unavailable" && <p className="pos-camera-msg">{message}</p>}
+      {state === "unavailable" && (
+        <p className="pos-camera-msg" role="status">
+          {message}
+        </p>
+      )}
     </div>
   );
 }

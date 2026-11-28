@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { api } from "../api";
 import type { AppUser } from "../api";
 import { Alert } from "../components/Alert";
+import { BUSINESS_TIME_ZONE, parseInstant } from "../format";
 import { ROLE_LABEL, useSession } from "../session";
 import type { UserRole } from "../session";
 import { useAutoClear } from "../useAutoClear";
@@ -13,8 +14,15 @@ const EMPTY: Draft = { name: "", email: "", role: "SELLER", can_edit_prices: fal
 
 function lastSeen(value: string | null): string {
   if (!value) return "Todavía no entra";
-  const date = new Date(value);
-  return `Última vez: ${date.toLocaleString("es-CL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`;
+  const date = parseInstant(value);
+  return `Última vez: ${date.toLocaleString("es-CL", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: BUSINESS_TIME_ZONE,
+  })}`;
 }
 
 export default function UsersPage() {

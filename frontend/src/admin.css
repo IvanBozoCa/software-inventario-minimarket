@@ -748,6 +748,8 @@ th button.sort {
   --app-bg: #f4f4f7;
   --surface: #ffffff;
   --border: #e3e2e8;
+  /* Borde de campos de texto y listas: ≥ 3:1 contra fondo y tarjeta (WCAG 1.4.11, UX-105). */
+  --field-border: #858091;
   --text: #5d5867;
   --radius: 12px;
   --shadow-sm: 0 1px 2px rgba(20, 16, 40, 0.05);
@@ -761,6 +763,7 @@ th button.sort {
     --app-bg: #0f1014;
     --surface: #18191f;
     --border: #2c2e38;
+    --field-border: #77738a;
     --text: #a3a6b1;
     --shadow-sm: none;
   }
@@ -960,6 +963,7 @@ input,
 select,
 textarea {
   background: var(--surface);
+  border-color: var(--field-border);
   border-radius: 8px;
   min-height: 40px;
   transition: border-color 0.15s, box-shadow 0.15s;
@@ -1308,8 +1312,10 @@ tbody tr:hover td {
     flex: 1 1 100%;
   }
 
+  /* Ancho mínimo para que "Todas las categorías" se lea entero; si no cabe
+     junto a "Mostrar inactivos", baja a su propia línea (UX-104). */
   .toolbar select {
-    flex: 1 1 0;
+    flex: 1 1 13rem;
   }
 
   /* Tablas compactas (inventario, categorías, precios observados): datos
@@ -1793,6 +1799,11 @@ button.link.danger-link {
   background: var(--muted-bg);
 }
 
+/* Sin cámara: solo el aviso, sin el recuadro vacío del video (UX-101). */
+.pos-camera.unavailable video {
+  display: none;
+}
+
 .pos-camera.unavailable .pos-camera-msg {
   position: static;
   color: var(--text-h);
@@ -1914,7 +1925,7 @@ button.link.danger-link {
   border-radius: 999px;
 }
 
-.pos-stepper span {
+.pos-stepper output {
   min-width: 2ch;
   text-align: center;
   font-weight: 700;
@@ -2290,4 +2301,22 @@ button.link.danger-link {
 .codes .pos-camera:not(.unavailable) {
   height: 22vh;
   min-height: 140px;
+}
+
+/* Texto solo para lectores de pantalla. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Contiene el texto oculto de los contadores para que no genere scroll lateral. */
+.filter-tabs button {
+  position: relative;
 }

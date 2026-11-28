@@ -423,7 +423,7 @@ export default function InventoryPage() {
                         type="button"
                         className="quick-edit"
                         title="Cambiar cantidad"
-                        aria-label={`Cambiar cantidad de ${row.name}`}
+                        aria-label={`Cambiar cantidad de ${row.name}: ${formatQuantity(row.quantity, row.stock_unit)}`}
                         onClick={() => {
                           setSaved("");
                           setEditing({ id: row.id, field: "stock" });
@@ -567,12 +567,14 @@ function FilterChip({
     <button
       type="button"
       aria-pressed={current === value}
-      aria-label={`${label} (${count})`}
       onClick={() => onSelect(value)}
     >
-      {label}
-      <span className={`count ${count > 0 && tone ? tone : ""}`} aria-hidden="true">
+      {label}{" "}
+      {/* El nombre accesible es "Todos (7)" y contiene el texto visible (WCAG 2.5.3, UX-102). */}
+      <span className={`count ${count > 0 && tone ? tone : ""}`}>
+        <span className="visually-hidden">(</span>
         {count}
+        <span className="visually-hidden">)</span>
       </span>
     </button>
   );

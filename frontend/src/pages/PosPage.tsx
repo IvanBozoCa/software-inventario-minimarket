@@ -339,7 +339,7 @@ export default function PosPage() {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar producto por nombre o código"
+            placeholder="Nombre o código"
             aria-label="Buscar producto"
             enterKeyHint="search"
             onKeyDown={(e) => {
@@ -358,7 +358,7 @@ export default function PosPage() {
             + Monto libre
           </button>
           {results.length > 0 && (
-            <ul className="pos-results" role="listbox" aria-label="Productos encontrados">
+            <ul className="pos-results" aria-label="Productos encontrados">
               {results.map((item) => (
                 <li key={item.id}>
                   <button
@@ -431,7 +431,7 @@ export default function PosPage() {
                       <button type="button" aria-label={`Una menos de ${line.label}`} onClick={() => step(line, -1)}>
                         −
                       </button>
-                      <span aria-label={`Cantidad de ${line.label}`}>{line.quantity}</span>
+                      <output aria-label={`Cantidad de ${line.label}`}>{line.quantity}</output>
                       <button type="button" aria-label={`Una más de ${line.label}`} onClick={() => step(line, 1)}>
                         +
                       </button>

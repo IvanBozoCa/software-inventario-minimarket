@@ -226,3 +226,10 @@ export function foldText(value: string): string {
     .toLowerCase()
     .trim();
 }
+
+/** Celular guardado como +56912345678, mostrado como +56 9 1234 5678. */
+export function formatPhone(value: string | null | undefined): string {
+  if (!value) return "—";
+  const match = /^\+56(\d)(\d{4})(\d{4})$/.exec(value);
+  return match ? `+56 ${match[1]} ${match[2]} ${match[3]}` : value;
+}

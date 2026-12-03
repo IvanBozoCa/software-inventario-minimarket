@@ -198,6 +198,7 @@ export default function SalesPage() {
                             </li>
                           ))}
                         </ul>
+                        {sale.customer_name && <p className="muted">Socio del club: {sale.customer_name}</p>}
                         {sale.change_clp !== null && sale.cash_received_clp !== null && (
                           <p className="muted">
                             Recibido {formatClp(sale.cash_received_clp)} · vuelto {formatClp(sale.change_clp)}

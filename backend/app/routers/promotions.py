@@ -43,6 +43,7 @@ def _read(promotion: Promotion, usage: dict[UUID, tuple[int, int]]) -> Promotion
         starts_on=promotion.starts_on,
         ends_on=promotion.ends_on,
         active=promotion.active,
+        members_only=promotion.members_only,
         status=promotions.status_of(promotion, pos.today()),
         created_by_name=promotion.created_by_name,
         created_at=promotion.created_at,
@@ -77,6 +78,7 @@ def _apply(db: Session, promotion: Promotion, payload: PromotionWrite) -> None:
     promotion.starts_on = payload.starts_on
     promotion.ends_on = payload.ends_on
     promotion.active = payload.active
+    promotion.members_only = payload.members_only
     promotion.products = list(products)
 
 

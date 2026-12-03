@@ -19,6 +19,7 @@ type Draft = {
   startsOn: string;
   endsOn: string;
   active: boolean;
+  membersOnly: boolean;
   products: { id: string; name: string; sale_price_clp: number | null; weight: boolean }[];
 };
 
@@ -55,6 +56,7 @@ function emptyDraft(): Draft {
     startsOn: todayIso(),
     endsOn: "",
     active: true,
+    membersOnly: false,
     products: [],
   };
 }
@@ -72,6 +74,7 @@ function toDraft(promotion: Promotion, catalog: CatalogItem[]): Draft {
     startsOn: promotion.starts_on,
     endsOn: promotion.ends_on ?? "",
     active: promotion.active,
+    membersOnly: promotion.members_only,
     products: promotion.products.map((product) => {
       const item = byId.get(product.id);
       return {
@@ -103,6 +106,7 @@ function toInput(draft: Draft): PromotionInput | string {
     starts_on: draft.startsOn,
     ends_on: draft.endsOn || null,
     active: draft.active,
+    members_only: draft.membersOnly,
     product_ids: draft.products.map((product) => product.id),
   };
   if (draft.kind === "PERCENT") {
@@ -438,6 +442,15 @@ export default function OffersPage() {
           </div>
           <p className="hint">Los días se cuentan en hora de Chile y ambos días se incluyen.</p>
 
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={draft.membersOnly}
+              onChange={(e) => setDraft({ ...draft, membersOnly: e.target.checked })}
+            />
+            Solo para socios del club (se aplica cuando en la caja se indica el celular del socio)
+          </label>
+
           <div className="offer-products">
             <label className="field">
               Productos de la oferta
@@ -534,6 +547,7 @@ export default function OffersPage() {
               </div>
               <div className="chips">
                 <span className="chip info">{offerSummary(promotion, (value) => formatClp(value))}</span>
+                {promotion.members_only && <span className="chip warn">Solo socios</span>}
                 <span className={`chip ${STATUS_CHIP[promotion.status]}`}>{STATUS_LABEL[promotion.status]}</span>
               </div>
             </div>

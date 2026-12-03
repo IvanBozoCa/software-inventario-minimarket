@@ -1,6 +1,7 @@
 from app.models.app_user import AppUser, UserRole
 from app.models.admin_security import AdminSecurity, AuditLog
 from app.models.category import Category
+from app.models.customer import Customer
 from app.models.market import (
     AppSetting,
     MarketObservation,
@@ -38,6 +39,7 @@ __all__ = [
     "StockUnit",
     "AuditLog",
     "Category",
+    "Customer",
     "Payment",
     "PaymentMethod",
     "PaymentStatus",

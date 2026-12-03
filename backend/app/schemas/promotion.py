@@ -18,6 +18,7 @@ class PromotionWrite(BaseModel):
     starts_on: date
     ends_on: date | None = None
     active: bool = True
+    members_only: bool = False
     product_ids: list[UUID] = Field(min_length=1, max_length=300)
 
     @model_validator(mode="after")
@@ -67,6 +68,7 @@ class PromotionRead(BaseModel):
     starts_on: date
     ends_on: date | None
     active: bool
+    members_only: bool = False
     status: str
     created_by_name: str | None
     created_at: datetime
@@ -85,4 +87,5 @@ class ActivePromotion(BaseModel):
     price_clp: int | None
     take_quantity: int | None
     pay_quantity: int | None
+    members_only: bool = False
     product_ids: list[UUID]

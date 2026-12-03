@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError, NetworkError } from "../api";
-import type { ActivePromotion, CatalogItem, PaymentMethod, PosSale } from "../api";
+import type { ActivePromotion, CatalogItem, CustomerBrief, PaymentMethod, PosSale } from "../api";
 import { Alert } from "../components/Alert";
 import ContinuousScanner from "../components/ContinuousScanner";
-import { foldText, formatClp, parseLocaleNumber } from "../format";
+import { foldText, formatClp, formatPhone, parseLocaleNumber } from "../format";
 import { cleanCode, codeVariants } from "../scanner";
 import { lineQuantity, lineTotal, METHOD_LABEL } from "../pos";
 import { computeOffers } from "../offers";
@@ -15,6 +15,9 @@ const CART_KEY = "sim-cart-v1";
 const CATALOG_KEY = "sim-catalog-v1";
 const CAMERA_KEY = "sim-pos-camera";
 const PROMOTIONS_KEY = "sim-promotions-v1";
+const MEMBER_KEY = "sim-pos-member-v1";
+
+type MemberForm = { phone: string; name: string; consent: boolean; step: "phone" | "enroll"; busy: boolean; error: string };
 
 function readJson<T>(key: string, fallback: T): T {
   try {
@@ -81,6 +84,9 @@ export default function PosPage() {
   const [catalogError, setCatalogError] = useState("");
   // Ofertas vigentes hoy: la caja calcula el descuento sin preguntar al servidor.
   const [promotions, setPromotions] = useState<ActivePromotion[]>(() => readJson(PROMOTIONS_KEY, []));
+  // Socio del club de esta venta (opcional): activa las ofertas "solo socios".
+  const [member, setMember] = useState<CustomerBrief | null>(() => readJson(MEMBER_KEY, null));
+  const [memberForm, setMemberForm] = useState<MemberForm | null>(null);
   const [cart, setCart] = useState<CartLine[]>(() => readJson(CART_KEY, []));
   const [camera, setCamera] = useState(() => readJson(CAMERA_KEY, true));
   const [search, setSearch] = useState("");
@@ -135,6 +141,7 @@ export default function PosPage() {
 
   useEffect(() => writeJson(CART_KEY, cart), [cart]);
   useEffect(() => writeJson(CAMERA_KEY, camera), [camera]);
+  useEffect(() => writeJson(MEMBER_KEY, member), [member]);
 
   const byCode = useMemo(() => {
     const map = new Map<string, CatalogItem>();
@@ -158,15 +165,25 @@ export default function PosPage() {
   }, [catalog, search]);
 
   const subtotal = cart.reduce((sum, line) => sum + (lineTotal(line) ?? 0), 0);
+  const offerLines = useMemo(
+    () =>
+      cart.flatMap((line) => {
+        const quantity = lineQuantity(line);
+        if (!line.productId || line.typedPrice || line.unitPrice === null || quantity === null) return [];
+        return [{ product_id: line.productId, unit_price: line.unitPrice, milli: Math.round(quantity * 1000), whole: !line.weight }];
+      }),
+    [cart],
+  );
   const offers = useMemo(() => {
-    if (promotions.length === 0) return [];
-    const lines = cart.flatMap((line) => {
-      const quantity = lineQuantity(line);
-      if (!line.productId || line.typedPrice || line.unitPrice === null || quantity === null) return [];
-      return [{ product_id: line.productId, unit_price: line.unitPrice, milli: Math.round(quantity * 1000), whole: !line.weight }];
-    });
-    return computeOffers(lines, promotions);
-  }, [cart, promotions]);
+    const usable = promotions.filter((promotion) => member !== null || !promotion.members_only);
+    return usable.length === 0 ? [] : computeOffers(offerLines, usable);
+  }, [offerLines, promotions, member]);
+  // Cuánto más ahorraría si diera su celular de socio (para ofrecerlo en la caja).
+  const memberSaving = useMemo(() => {
+    if (member !== null || !promotions.some((promotion) => promotion.members_only)) return 0;
+    const all = computeOffers(offerLines, promotions).reduce((sum, offer) => sum + offer.amount_clp, 0);
+    return all - offers.reduce((sum, offer) => sum + offer.amount_clp, 0);
+  }, [member, promotions, offerLines, offers]);
   const discount = Math.min(
     offers.reduce((sum, offer) => sum + offer.amount_clp, 0),
     subtotal,
@@ -256,6 +273,49 @@ export default function PosPage() {
   const received = checkout?.received ? Number(parseLocaleNumber(checkout.received) ?? NaN) : null;
   const change = received !== null && Number.isFinite(received) ? received - total : null;
 
+  async function findMember() {
+    if (!memberForm) return;
+    const digits = memberForm.phone.replace(/\D/g, "");
+    if (digits.length < 8) {
+      setMemberForm({ ...memberForm, error: "Escribe el celular con 9 dígitos (ej.: 9 1234 5678)." });
+      return;
+    }
+    setMemberForm({ ...memberForm, busy: true, error: "" });
+    try {
+      const found = await api.findMember(memberForm.phone);
+      if (found) {
+        setMember(found);
+        setMemberForm(null);
+        beep(true);
+      } else {
+        setMemberForm({ ...memberForm, busy: false, error: "", step: "enroll" });
+      }
+    } catch (err) {
+      setMemberForm({ ...memberForm, busy: false, error: (err as Error).message });
+    }
+  }
+
+  async function enrollMember() {
+    if (!memberForm) return;
+    if (!memberForm.name.trim()) {
+      setMemberForm({ ...memberForm, error: "Escribe el nombre del socio." });
+      return;
+    }
+    setMemberForm({ ...memberForm, busy: true, error: "" });
+    try {
+      const created = await api.enrollMember({
+        phone: memberForm.phone,
+        name: memberForm.name.trim(),
+        marketing_consent: memberForm.consent,
+      });
+      setMember(created);
+      setMemberForm(null);
+      beep(true);
+    } catch (err) {
+      setMemberForm({ ...memberForm, busy: false, error: (err as Error).message });
+    }
+  }
+
   async function confirm() {
     if (!checkout || !ready) return;
     if (checkout.method === "CASH" && change !== null && change < 0) {
@@ -270,6 +330,7 @@ export default function PosPage() {
         payment_method: checkout.method,
         cash_received_clp: checkout.method === "CASH" && received !== null && Number.isFinite(received) ? received : null,
         expected_total_clp: total,
+        customer_id: member?.id ?? null,
         lines: cart.map((line) => ({
           product_id: line.productId,
           quantity: String(lineQuantity(line)),
@@ -280,6 +341,8 @@ export default function PosPage() {
       beep(true);
       setDone(sale);
       setCart([]);
+      setMember(null);
+      setMemberForm(null);
       setCheckout(null);
       setNotice(null);
       void loadCatalog();
@@ -331,6 +394,7 @@ export default function PosPage() {
         <div className="card pos-done" role="status">
           <h3>Venta registrada · {formatClp(done.total_clp)}</h3>
           {done.discount_clp > 0 && <p className="pos-offer-tag">Ahorro por ofertas: {formatClp(done.discount_clp)}</p>}
+          {done.customer_name && <p className="muted">Socio: {done.customer_name}</p>}
           <p>
             {done.payment_method ? METHOD_LABEL[done.payment_method] : ""}
             {done.change_clp !== null && done.change_clp > 0 && (
@@ -413,6 +477,90 @@ export default function PosPage() {
                 </li>
               ))}
             </ul>
+          )}
+        </div>
+      )}
+
+      {!checkout && (
+        <div className="pos-member">
+          {member ? (
+            <p className="pos-member-chip">
+              <span>
+                Socio: <strong>{member.name}</strong> <span className="muted">{formatPhone(member.phone)}</span>
+              </span>
+              <button type="button" className="link" aria-label="Quitar socio de la venta" onClick={() => setMember(null)}>
+                ✕
+              </button>
+            </p>
+          ) : memberForm ? (
+            <form
+              className="card pos-member-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void (memberForm.step === "phone" ? findMember() : enrollMember());
+              }}
+            >
+              <label className="field">
+                Celular del socio
+                <input
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="off"
+                  autoFocus
+                  value={memberForm.phone}
+                  placeholder="9 1234 5678"
+                  onChange={(e) => setMemberForm({ ...memberForm, phone: e.target.value, step: "phone", error: "" })}
+                />
+              </label>
+              {memberForm.step === "enroll" && (
+                <>
+                  <p className="hint">Ese celular todavía no es socio. Inscríbelo con su nombre:</p>
+                  <label className="field">
+                    Nombre
+                    <input
+                      autoComplete="off"
+                      autoFocus
+                      maxLength={80}
+                      value={memberForm.name}
+                      placeholder="Ej.: Juanita Pérez"
+                      onChange={(e) => setMemberForm({ ...memberForm, name: e.target.value })}
+                    />
+                  </label>
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      checked={memberForm.consent}
+                      onChange={(e) => setMemberForm({ ...memberForm, consent: e.target.checked })}
+                    />
+                    Acepta que le avisemos ofertas a este celular
+                  </label>
+                  <p className="hint">
+                    Solo se guarda su nombre, su celular y lo que compra aquí, para darle ofertas de socio. Puede pedir
+                    que se borren cuando quiera.
+                  </p>
+                </>
+              )}
+              {memberForm.error && <p className="field-error">{memberForm.error}</p>}
+              <div className="actions">
+                <button type="submit" className="primary" disabled={memberForm.busy}>
+                  {memberForm.step === "phone" ? "Buscar socio" : "Inscribir socio"}
+                </button>
+                <button type="button" disabled={memberForm.busy} onClick={() => setMemberForm(null)}>
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          ) : (
+            <button
+              type="button"
+              className="link"
+              onClick={() => setMemberForm({ phone: "", name: "", consent: false, step: "phone", busy: false, error: "" })}
+            >
+              + Socio del club
+            </button>
+          )}
+          {memberSaving > 0 && !memberForm && (
+            <p className="pos-offer-tag">Si es socio del club ahorra {formatClp(memberSaving)} más.</p>
           )}
         </div>
       )}

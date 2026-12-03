@@ -10,6 +10,7 @@ import MarketPage from "./pages/MarketPage";
 import CodesPage from "./pages/CodesPage";
 import PosPage from "./pages/PosPage";
 import OffersPage from "./pages/OffersPage";
+import ClubPage from "./pages/ClubPage";
 import ProductDetailPage from "./pages/ProductDetailPage";
 import ProductFormPage from "./pages/ProductFormPage";
 import SalesPage from "./pages/SalesPage";
@@ -56,6 +57,7 @@ const PAGE_TITLE: Record<Route["page"], string> = {
   codes: "Códigos de barra",
   sales: "Ventas",
   offers: "Ofertas",
+  club: "Club de clientes",
   settings: "Ajustes",
 };
 
@@ -230,12 +232,12 @@ function App() {
       label: "Ajustes",
       short: "Ajustes",
       icon: NAV_ICONS.settings,
-      active: ["settings", "categories", "users", "codes"].includes(route.page),
+      active: ["settings", "categories", "users", "codes", "club"].includes(route.page),
       admin: true,
     },
   ];
   const navItems = allNavItems.filter((item) => isAdmin || !item.admin);
-  const adminOnlyPage = ["categories", "market", "offers", "users", "settings", "codes", "product-new", "product-edit"].includes(route.page);
+  const adminOnlyPage = ["categories", "market", "offers", "club", "users", "settings", "codes", "product-new", "product-edit"].includes(route.page);
 
   return (
     <SessionContext.Provider value={user}>
@@ -348,6 +350,7 @@ function App() {
             {route.page === "codes" && <CodesPage key={window.location.hash} />}
             {route.page === "sales" && <SalesPage />}
             {route.page === "offers" && <OffersPage />}
+            {route.page === "club" && <ClubPage />}
               </>
             )}
           </div>

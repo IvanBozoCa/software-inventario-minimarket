@@ -34,7 +34,18 @@ type NativeDetectorClass = {
 
 export type ScanControls = { stop: () => void };
 
-export class CameraUnavailableError extends Error {}
+/**
+ * La cámara no se pudo usar. `message` sugiere tomar una foto (pantallas con
+ * BarcodeScanner); `reason` es solo el motivo, para pantallas sin opción de
+ * foto (caja y códigos), que agregan su propia alternativa.
+ */
+export class CameraUnavailableError extends Error {
+  reason: string;
+  constructor(reason: string, photoHint = "Usa una foto.") {
+    super(`${reason} ${photoHint}`);
+    this.reason = reason;
+  }
+}
 
 function nativeDetectorClass(): NativeDetectorClass | null {
   const candidate = (globalThis as { BarcodeDetector?: NativeDetectorClass }).BarcodeDetector;
@@ -160,16 +171,17 @@ function cameraError(error: unknown): CameraUnavailableError {
   const name = (error as { name?: string })?.name;
   if (name === "NotAllowedError" || name === "SecurityError") {
     return new CameraUnavailableError(
-      "No hay permiso para usar la cámara. Actívalo en el navegador o usa una foto.",
+      "No hay permiso para usar la cámara. Actívala en los permisos del navegador.",
+      "O usa una foto.",
     );
   }
   if (name === "NotFoundError" || name === "OverconstrainedError") {
-    return new CameraUnavailableError("No se encontró una cámara en este equipo. Usa una foto.");
+    return new CameraUnavailableError("No se encontró una cámara en este equipo.");
   }
   if (name === "NotReadableError") {
-    return new CameraUnavailableError("La cámara está ocupada por otra aplicación. Ciérrala o usa una foto.");
+    return new CameraUnavailableError("La cámara está ocupada por otra aplicación. Ciérrala y vuelve a intentarlo.", "O usa una foto.");
   }
-  return new CameraUnavailableError("No se pudo abrir la cámara. Usa una foto.");
+  return new CameraUnavailableError("No se pudo abrir la cámara.");
 }
 
 const CAMERA_CONSTRAINTS: MediaStreamConstraints = {
@@ -190,7 +202,7 @@ export async function startCameraScan(
 ): Promise<ScanControls> {
   if (!cameraSupported()) {
     throw new CameraUnavailableError(
-      "Este navegador no permite usar la cámara aquí (requiere HTTPS). Usa una foto.",
+      "Este navegador no permite usar la cámara aquí (requiere HTTPS).",
     );
   }
 

@@ -330,7 +330,7 @@ describe("Ventas del día", () => {
     render(<App />);
     expect(await screen.findByText("Tus ventas, Papá.")).toBeInTheDocument();
     expect(screen.queryByText("Por vendedor")).not.toBeInTheDocument();
-    fireEvent.click(within(screen.getByRole("list", { name: "Ventas del día" })).getByRole("button"));
+    fireEvent.click(within(await screen.findByRole("list", { name: "Ventas del día" })).getByRole("button"));
     expect(screen.getByText("2 × Arroz Miraflores 1 kg")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Anular venta" })).not.toBeInTheDocument();
   });

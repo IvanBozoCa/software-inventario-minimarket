@@ -150,7 +150,7 @@ export default function CodesPage() {
         </p>
       )}
 
-      {camera && <ContinuousScanner onCode={onCode} />}
+      {camera && <ContinuousScanner onCode={onCode} fallback="Escribe el código aquí abajo." />}
 
       <form className="pos-search" onSubmit={submitTyped}>
         <input

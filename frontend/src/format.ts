@@ -185,8 +185,32 @@ export function formatDate(value: string | null | undefined): string {
   return date.toLocaleDateString("es-CL", { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
+/** Hora del negocio: las ventas del día se cuentan en hora de Chile. */
+export const BUSINESS_TIME_ZONE = "America/Santiago";
+
+/**
+ * Fecha y hora que manda la API. El servidor guarda todo en UTC, pero con
+ * SQLite (uso local) la respuesta llega sin zona ("2026-11-28T00:13:53"), y el
+ * navegador la leería como hora local: las ventas aparecían 3 o 4 horas corridas.
+ */
+export function parseInstant(value: string): Date {
+  const naive = /T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(value);
+  return new Date(naive ? `${value}Z` : value);
+}
+
+export function formatTime(value: string): string {
+  const date = parseInstant(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleTimeString("es-CL", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: BUSINESS_TIME_ZONE,
+  });
+}
+
 export function formatDateTime(value: string): string {
-  const date = new Date(value);
+  const date = parseInstant(value);
   if (Number.isNaN(date.getTime())) return value;
   return date.toLocaleString("es-CL", {
     day: "2-digit",
@@ -194,13 +218,23 @@ export function formatDateTime(value: string): string {
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: BUSINESS_TIME_ZONE,
   });
 }
 
-export function todayIso(): string {
-  const now = new Date();
-  const offset = now.getTimezoneOffset() * 60000;
-  return new Date(now.getTime() - offset).toISOString().slice(0, 10);
+/**
+ * Hoy en hora de Chile (AAAA-MM-DD), igual que el servidor cuenta las ventas
+ * del día. Con la hora del equipo, un celular o navegador en otra zona (o en
+ * UTC) pedía el día siguiente y Ventas mostraba $0 desde las 20:00 o 21:00.
+ */
+export function todayIso(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: BUSINESS_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
 }
 
 export function productTitle(product: {

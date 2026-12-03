@@ -85,7 +85,7 @@ describe("Usuarios y roles", () => {
     expect(screen.queryByRole("link", { name: "Precios de mercado" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Cambiar precio de Arroz/ })).not.toBeInTheDocument();
     // La cantidad sí se puede ajustar.
-    expect(screen.getByRole("button", { name: "Cambiar cantidad de Arroz" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Cambiar cantidad de Arroz:/ })).toBeInTheDocument();
 
     window.location.hash = "#/usuarios";
     window.dispatchEvent(new HashChangeEvent("hashchange"));

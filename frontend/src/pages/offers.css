@@ -128,3 +128,139 @@
   color: var(--ok);
   font-weight: 600;
 }
+
+/* Socio del club en la caja. */
+.pos-member {
+  margin: 0.5rem 0 0.75rem;
+}
+.pos-member > button.link {
+  min-height: 44px;
+  padding-inline: 0;
+}
+.pos-member-chip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius);
+  background: var(--accent-bg);
+}
+.pos-member-chip button.link {
+  min-width: 44px;
+  min-height: 44px;
+}
+.pos-member-form {
+  display: grid;
+  gap: 0.6rem;
+}
+.pos-member-form .hint {
+  margin: 0;
+}
+
+/* Pantalla Club de clientes. */
+.club-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0.6rem;
+  margin: 0 0 1rem;
+}
+.club-figures dt {
+  font-size: 0.8rem;
+  color: var(--text);
+}
+.club-figures dd {
+  margin: 0.15rem 0 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--text-h);
+}
+.club-search {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 0.75rem;
+}
+.club-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+.club-row.inactive {
+  opacity: 0.7;
+}
+.club-head {
+  display: grid;
+  gap: 0.2rem;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: none;
+  padding: 0;
+  min-height: 44px;
+}
+.club-detail {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+.club-detail h4 {
+  margin: 0.75rem 0 0.35rem;
+}
+.club-top {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.3rem;
+}
+.club-top li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.club-edit {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.pos-member {
+  display: grid;
+  justify-items: start;
+  gap: 0.2rem;
+}
+.pos-member > .pos-member-chip,
+.pos-member > .pos-member-form {
+  justify-self: stretch;
+}
+.club-summary {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.club-summary > div {
+  padding: 0.7rem 0.8rem;
+}
+button.club-head {
+  justify-items: start;
+  background: none;
+  font-weight: 400;
+  color: inherit;
+  padding: 0;
+}
+button.club-head:hover {
+  background: none;
+}
+.club-list button.club-head,
+.club-list button.club-head:hover {
+  justify-items: start;
+  text-align: left;
+  background: none;
+  border: none;
+  box-shadow: none;
+  font-weight: 400;
+}
+.club-detail > .hint {
+  margin-top: 0.9rem;
+}

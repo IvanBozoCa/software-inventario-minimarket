@@ -43,6 +43,8 @@ def _read(sale: Sale, payment: Payment | None, warnings: list[str] | None = None
         change_clp=payment.change_clp if payment else None,
         seller_id=sale.seller_id,
         seller_name=sale.seller_name,
+        customer_id=sale.customer_id,
+        customer_name=sale.customer.name if sale.customer is not None else None,
         completed_at=sale.completed_at,
         voided_at=sale.voided_at,
         void_reason=sale.void_reason,
@@ -110,6 +112,7 @@ def active_promotions(db: Session = Depends(get_db)) -> list[ActivePromotion]:
             price_clp=promotion.price_clp,
             take_quantity=promotion.take_quantity,
             pay_quantity=promotion.pay_quantity,
+            members_only=promotion.members_only,
             product_ids=[product.id for product in promotion.products],
         )
         for promotion in promotions.active_promotions(db, pos.today())
@@ -140,6 +143,7 @@ def create_sale(
                 payment_method=payload.payment_method,
                 cash_received_clp=payload.cash_received_clp,
                 expected_total_clp=payload.expected_total_clp,
+                customer_id=payload.customer_id,
             ),
             user,
         )

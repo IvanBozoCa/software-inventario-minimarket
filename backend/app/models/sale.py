@@ -9,6 +9,7 @@ from sqlalchemy import CheckConstraint, DateTime, Enum, ForeignKey, Integer, Num
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
+from app.models.customer import Customer
 from app.models.product import Product
 
 
@@ -76,12 +77,17 @@ class Sale(Base):
         Uuid(as_uuid=True), ForeignKey("app_users.id"), nullable=True, index=True
     )
     seller_name: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    # Socio del club que dio su celular al pagar (opcional).
+    customer_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("customers.id"), nullable=True, index=True
+    )
     client_ref: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
     voided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     void_reason: Mapped[str | None] = mapped_column(String(300), nullable=True)
     voided_by_name: Mapped[str | None] = mapped_column(String(80), nullable=True)
 
+    customer: Mapped["Customer | None"] = relationship("Customer")
     items: Mapped[list[SaleItem]] = relationship(
         "SaleItem",
         back_populates="sale",

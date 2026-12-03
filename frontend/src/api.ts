@@ -454,8 +454,31 @@ export type ActivePromotion = {
   price_clp: number | null;
   take_quantity: number | null;
   pay_quantity: number | null;
+  members_only: boolean;
   product_ids: string[];
 };
+
+/** Socio del club, tal como lo ve la caja. */
+export type CustomerBrief = { id: string; name: string; phone: string; active: boolean };
+
+export type Customer = CustomerBrief & {
+  marketing_consent: boolean;
+  consent_at: string | null;
+  created_at: string;
+  created_by_name: string | null;
+  visits: number;
+  total_clp: number;
+  discount_clp: number;
+  average_ticket_clp: number;
+  last_purchase_at: string | null;
+};
+
+export type CustomerDetail = Customer & {
+  top_products: { name: string; quantity: number; times: number; total_clp: number }[];
+  recent_sales: { id: string; completed_at: string | null; total_clp: number; discount_clp: number; items: number; voided: boolean }[];
+};
+
+export type ClubSummary = { members: number; active_last_30_days: number; with_consent: number; customers: Customer[] };
 
 export type Promotion = Omit<ActivePromotion, "product_ids"> & {
   starts_on: string;
@@ -479,6 +502,7 @@ export type PromotionInput = {
   starts_on: string;
   ends_on: string | null;
   active: boolean;
+  members_only: boolean;
   product_ids: string[];
 };
 
@@ -493,6 +517,8 @@ export type PosSale = {
   change_clp: number | null;
   seller_id: string | null;
   seller_name: string | null;
+  customer_id?: string | null;
+  customer_name?: string | null;
   completed_at: string | null;
   voided_at: string | null;
   void_reason: string | null;
@@ -608,12 +634,22 @@ export const api = {
   updatePromotion: (id: string, body: PromotionInput) =>
     request<Promotion>(`/promotions/${id}`, { method: "PUT", body: json(body) }),
   deletePromotion: (id: string) => request<void>(`/promotions/${id}`, { method: "DELETE" }),
+  findMember: (phone: string) =>
+    request<CustomerBrief | null>(`/pos/customers?phone=${encodeURIComponent(phone)}`),
+  enrollMember: (body: { phone: string; name: string; marketing_consent: boolean }) =>
+    request<CustomerBrief>("/pos/customers", { method: "POST", body: json(body) }),
+  club: (q?: string) => request<ClubSummary>(`/customers${q ? `?q=${encodeURIComponent(q)}` : ""}`),
+  member: (id: string) => request<CustomerDetail>(`/customers/${id}`),
+  updateMember: (id: string, body: Partial<{ name: string; phone: string; marketing_consent: boolean; active: boolean }>) =>
+    request<Customer>(`/customers/${id}`, { method: "PATCH", body: json(body) }),
+  deleteMember: (id: string) => request<void>(`/customers/${id}`, { method: "DELETE" }),
   createSale: (body: {
     client_ref: string;
     lines: SaleLineInput[];
     payment_method: PaymentMethod;
     cash_received_clp: number | null;
     expected_total_clp: number;
+    customer_id?: string | null;
   }) => request<PosSale>("/pos/sales", { method: "POST", body: json(body) }),
   daySales: (day?: string, sellerId?: string) => {
     const query = new URLSearchParams();

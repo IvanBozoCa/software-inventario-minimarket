@@ -39,6 +39,8 @@ class SaleCreate(BaseModel):
     payment_method: PaymentMethod
     cash_received_clp: int | None = Field(default=None, ge=0, le=MAX_PRICE_CLP)
     expected_total_clp: int | None = Field(default=None, ge=0)
+    # Socio del club (opcional): activa las ofertas "solo socios".
+    customer_id: UUID | None = None
 
 
 class SaleLineRead(BaseModel):
@@ -66,6 +68,8 @@ class PosSaleRead(BaseModel):
     change_clp: int | None = None
     seller_id: UUID | None
     seller_name: str | None
+    customer_id: UUID | None = None
+    customer_name: str | None = None
     completed_at: datetime | None
     voided_at: datetime | None
     void_reason: str | None

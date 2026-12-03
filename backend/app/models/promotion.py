@@ -78,6 +78,8 @@ class Promotion(Base):
     starts_on: Mapped[date] = mapped_column(Date, nullable=False, index=True)
     ends_on: Mapped[date | None] = mapped_column(Date, nullable=True, index=True)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    # Solo vale si en la caja se indicó un socio del club.
+    members_only: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="0")
     created_by_name: Mapped[str | None] = mapped_column(String(80), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(

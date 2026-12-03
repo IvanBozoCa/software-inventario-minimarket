@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.models.payment import Payment, PaymentMethod, PaymentStatus
 from app.models.product import Product, SaleMode, StockUnit
+from app.models.customer import Customer
 from app.models.promotion import SaleDiscount
 from app.models.sale import Sale, SaleItem, SaleItemType, SaleStatus
 from app.models.stock_movement import StockMovement, StockMovementType
@@ -57,6 +58,7 @@ class CheckoutIn:
     payment_method: PaymentMethod
     cash_received_clp: int | None = None
     expected_total_clp: int | None = None
+    customer_id: UUID | None = None
 
 
 @dataclass
@@ -98,7 +100,7 @@ def _line_total(quantity: Decimal, unit_price: int) -> int:
 def existing_sale(db: Session, client_ref: str) -> Sale | None:
     return db.scalar(
         select(Sale)
-        .options(selectinload(Sale.items), selectinload(Sale.discounts))
+        .options(selectinload(Sale.items), selectinload(Sale.discounts), selectinload(Sale.customer))
         .where(Sale.client_ref == client_ref)
     )
 
@@ -120,7 +122,14 @@ def checkout(db: Session, data: CheckoutIn, seller: CurrentUser) -> CheckoutResu
         for product in db.scalars(select(Product).where(Product.id.in_(product_ids))).all()
     } if product_ids else {}
 
+    customer = None
+    if data.customer_id is not None:
+        customer = db.get(Customer, data.customer_id)
+        if customer is None or not customer.active:
+            raise PosError("El socio del club ya no está inscrito. Quítalo de la venta y vuelve a buscarlo.")
+
     sale = Sale(
+        customer_id=customer.id if customer else None,
         status=SaleStatus.COMPLETED,
         seller_id=seller.id,
         seller_name=seller.name,
@@ -195,7 +204,11 @@ def checkout(db: Session, data: CheckoutIn, seller: CurrentUser) -> CheckoutResu
             "Cambió el precio de algún producto desde que abriste la caja. Revisa el carro.", price_changes
         )
     subtotal = total
-    rules = [promotions.to_rule(promotion) for promotion in promotions.active_promotions(db, today())]
+    rules = [
+        promotions.to_rule(promotion)
+        for promotion in promotions.active_promotions(db, today())
+        if customer is not None or not promotion.members_only
+    ]
     applied = promotions.compute_discounts(offer_pool, rules) if offer_pool and rules else []
     discount = min(sum(item.amount_clp for item in applied), subtotal)
     total = subtotal - discount
@@ -311,7 +324,7 @@ def list_sales(
     start, end = day_bounds(day)
     query = (
         select(Sale)
-        .options(selectinload(Sale.items), selectinload(Sale.discounts))
+        .options(selectinload(Sale.items), selectinload(Sale.discounts), selectinload(Sale.customer))
         .where(Sale.completed_at >= start, Sale.completed_at < end)
         .order_by(Sale.completed_at.desc())
     )

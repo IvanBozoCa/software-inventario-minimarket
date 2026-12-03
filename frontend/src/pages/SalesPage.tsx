@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
 import type { DaySales, PaymentMethod, PosSale } from "../api";
 import { Alert } from "../components/Alert";
+import "./offers.css";
 import { formatClp, todayIso } from "../format";
 import { useSession } from "../session";
 import { useAutoClear } from "../useAutoClear";
@@ -118,6 +119,9 @@ export default function SalesPage() {
                 {data.count} {data.count === 1 ? "venta" : "ventas"}
                 {data.voided_count > 0 && ` · ${data.voided_count} anulada${data.voided_count === 1 ? "" : "s"}`}
               </span>
+              {data.discount_clp > 0 && (
+                <span className="muted">Descontado en ofertas: {formatClp(data.discount_clp)}</span>
+              )}
             </div>
             <dl className="card sales-methods">
               {(Object.keys(METHOD_LABEL) as PaymentMethod[]).map((method) => (
@@ -185,6 +189,12 @@ export default function SalesPage() {
                                 {quantity(line.quantity)} × {line.description}
                               </span>
                               <span>{formatClp(line.line_total_clp)}</span>
+                            </li>
+                          ))}
+                          {(sale.discounts ?? []).map((item, index) => (
+                            <li key={`d${index}`} className="sale-discount">
+                              <span>Oferta: {item.description}</span>
+                              <span>−{formatClp(item.amount_clp)}</span>
                             </li>
                           ))}
                         </ul>

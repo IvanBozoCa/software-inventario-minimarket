@@ -1,0 +1,130 @@
+/* Pantalla Ofertas y descuentos en la caja. */
+.offer-form {
+  display: grid;
+  gap: 0.9rem;
+}
+.offer-form h3 {
+  margin: 0;
+}
+.offer-kinds {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.offer-kinds legend {
+  padding: 0;
+  margin-bottom: 0.35rem;
+  font-weight: 600;
+  color: var(--text-h);
+}
+.offer-kinds .pos-methods {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+@media (min-width: 720px) {
+  .offer-kinds .pos-methods {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.offer-kinds .hint {
+  margin: 0.4rem 0 0;
+}
+.offer-values,
+.offer-dates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0.75rem;
+}
+.offer-dates + .hint {
+  margin-top: -0.5rem;
+}
+.offer-products {
+  position: relative;
+}
+.offer-products .pos-results {
+  top: auto;
+}
+.offer-chosen {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+.offer-chosen li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.35rem 0.5rem;
+  border-radius: var(--radius);
+  background: var(--muted-bg);
+}
+.offer-chosen li span:first-child {
+  overflow-wrap: anywhere;
+}
+.offer-chosen button.link {
+  min-width: 40px;
+  min-height: 40px;
+}
+.offer-list {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.offer-card h3 {
+  margin: 0;
+}
+.offer-card.inactive {
+  opacity: 0.7;
+}
+.offer-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.offer-head p {
+  margin: 0.15rem 0 0;
+}
+.offer-products-line {
+  margin: 0.6rem 0 0.2rem;
+  overflow-wrap: anywhere;
+}
+
+/* Caja: oferta aplicada en una línea y resumen de descuentos. */
+.pos-offer-tag {
+  display: inline-block;
+  margin-top: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ok);
+}
+.pos-discounts {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0.6rem 0.8rem;
+  display: grid;
+  gap: 0.2rem;
+  border-radius: var(--radius);
+  background: var(--ok-bg);
+  color: var(--ok);
+  font-weight: 600;
+}
+.pos-discounts li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.pos-subtotal {
+  display: block;
+  font-size: 0.85rem;
+  text-decoration: line-through;
+}
+.sale-discount {
+  color: var(--ok);
+  font-weight: 600;
+}

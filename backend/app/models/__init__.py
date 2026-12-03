@@ -15,6 +15,7 @@ from app.models.market import (
 from app.models.payment import Payment, PaymentMethod, PaymentStatus
 from app.models.price_history import ProductCostChange, ProductPriceChange
 from app.models.product import ContentUnit, PriceMode, Product, SaleMode, StockUnit
+from app.models.promotion import Promotion, PromotionKind, SaleDiscount, promotion_products
 from app.models.sale import Sale, SaleItem, SaleItemType, SaleStatus
 from app.models.stock_movement import StockMovement, StockMovementType
 
@@ -43,6 +44,10 @@ __all__ = [
     "Product",
     "SaleMode",
     "PriceMode",
+    "Promotion",
+    "PromotionKind",
+    "SaleDiscount",
+    "promotion_products",
     "Sale",
     "SaleItem",
     "SaleStatus",

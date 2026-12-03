@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError, NetworkError } from "../api";
-import type { CatalogItem, PaymentMethod, PosSale } from "../api";
+import type { ActivePromotion, CatalogItem, PaymentMethod, PosSale } from "../api";
 import { Alert } from "../components/Alert";
 import ContinuousScanner from "../components/ContinuousScanner";
 import { foldText, formatClp, parseLocaleNumber } from "../format";
 import { cleanCode, codeVariants } from "../scanner";
 import { lineQuantity, lineTotal, METHOD_LABEL } from "../pos";
+import { computeOffers } from "../offers";
+import "./offers.css";
 import type { CartLine } from "../pos";
 import { useSession } from "../session";
 
 const CART_KEY = "sim-cart-v1";
 const CATALOG_KEY = "sim-catalog-v1";
 const CAMERA_KEY = "sim-pos-camera";
+const PROMOTIONS_KEY = "sim-promotions-v1";
 
 function readJson<T>(key: string, fallback: T): T {
   try {
@@ -76,6 +79,8 @@ export default function PosPage() {
   const session = useSession();
   const [catalog, setCatalog] = useState<CatalogItem[]>(() => readJson(CATALOG_KEY, []));
   const [catalogError, setCatalogError] = useState("");
+  // Ofertas vigentes hoy: la caja calcula el descuento sin preguntar al servidor.
+  const [promotions, setPromotions] = useState<ActivePromotion[]>(() => readJson(PROMOTIONS_KEY, []));
   const [cart, setCart] = useState<CartLine[]>(() => readJson(CART_KEY, []));
   const [camera, setCamera] = useState(() => readJson(CAMERA_KEY, true));
   const [search, setSearch] = useState("");
@@ -93,7 +98,18 @@ export default function PosPage() {
     if (checkoutId) checkoutRef.current?.scrollIntoView?.({ block: "end", behavior: "smooth" });
   }, [checkoutId]);
 
+  const loadPromotions = useCallback(() => {
+    api
+      .posPromotions()
+      .then((items) => {
+        setPromotions(items);
+        writeJson(PROMOTIONS_KEY, items);
+      })
+      .catch(() => undefined);
+  }, []);
+
   const loadCatalog = useCallback(async () => {
+    loadPromotions();
     try {
       const items = await api.posCatalog();
       setCatalog(items);
@@ -104,9 +120,10 @@ export default function PosPage() {
       setCatalogError((err as Error).message);
       return null;
     }
-  }, []);
+  }, [loadPromotions]);
 
   useEffect(() => {
+    loadPromotions();
     api
       .posCatalog()
       .then((items) => {
@@ -114,7 +131,7 @@ export default function PosPage() {
         writeJson(CATALOG_KEY, items);
       })
       .catch((err: Error) => setCatalogError(err.message));
-  }, []);
+  }, [loadPromotions]);
 
   useEffect(() => writeJson(CART_KEY, cart), [cart]);
   useEffect(() => writeJson(CAMERA_KEY, camera), [camera]);
@@ -140,7 +157,25 @@ export default function PosPage() {
       .slice(0, 8);
   }, [catalog, search]);
 
-  const total = cart.reduce((sum, line) => sum + (lineTotal(line) ?? 0), 0);
+  const subtotal = cart.reduce((sum, line) => sum + (lineTotal(line) ?? 0), 0);
+  const offers = useMemo(() => {
+    if (promotions.length === 0) return [];
+    const lines = cart.flatMap((line) => {
+      const quantity = lineQuantity(line);
+      if (!line.productId || line.typedPrice || line.unitPrice === null || quantity === null) return [];
+      return [{ product_id: line.productId, unit_price: line.unitPrice, milli: Math.round(quantity * 1000), whole: !line.weight }];
+    });
+    return computeOffers(lines, promotions);
+  }, [cart, promotions]);
+  const discount = Math.min(
+    offers.reduce((sum, offer) => sum + offer.amount_clp, 0),
+    subtotal,
+  );
+  const total = subtotal - discount;
+  const offerByProduct = new Map<string, string>();
+  for (const offer of offers) {
+    for (const id of offer.product_ids) if (!offerByProduct.has(id)) offerByProduct.set(id, offer.name);
+  }
   const units = cart.reduce((sum, line) => sum + (line.weight ? 1 : lineQuantity(line) ?? 0), 0);
   const problems = cart.map(lineProblem);
   const ready = cart.length > 0 && problems.every((problem) => problem === null) && total > 0;
@@ -295,6 +330,7 @@ export default function PosPage() {
       {done && (
         <div className="card pos-done" role="status">
           <h3>Venta registrada · {formatClp(done.total_clp)}</h3>
+          {done.discount_clp > 0 && <p className="pos-offer-tag">Ahorro por ofertas: {formatClp(done.discount_clp)}</p>}
           <p>
             {done.payment_method ? METHOD_LABEL[done.payment_method] : ""}
             {done.change_clp !== null && done.change_clp > 0 && (
@@ -460,6 +496,9 @@ export default function PosPage() {
                   )}
                   <strong className="pos-line-total">{amount === null ? "—" : formatClp(amount)}</strong>
                 </div>
+                {line.productId && offerByProduct.has(line.productId) && (
+                  <span className="pos-offer-tag">Oferta: {offerByProduct.get(line.productId)}</span>
+                )}
                 {problem && <p className="field-error">{problem}</p>}
               </li>
             );
@@ -467,10 +506,22 @@ export default function PosPage() {
         </ul>
       )}
 
+      {cart.length > 0 && offers.length > 0 && (
+        <ul className="pos-discounts" aria-label="Ofertas aplicadas">
+          {offers.map((offer) => (
+            <li key={offer.promotion_id}>
+              <span>{offer.name}</span>
+              <span>−{formatClp(offer.amount_clp)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+
       {cart.length > 0 && !checkout && (
         <div className="pos-bar">
           <div>
             <span className="muted">Total ({units} {units === 1 ? "artículo" : "artículos"})</span>
+            {discount > 0 && <span className="muted pos-subtotal">{formatClp(subtotal)}</span>}
             <strong className="pos-total">{formatClp(total)}</strong>
           </div>
           <button type="button" className="primary pos-charge" disabled={!ready} onClick={startCheckout}>

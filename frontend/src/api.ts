@@ -442,9 +442,51 @@ export type SaleLineInput = {
   description?: string | null;
 };
 
+export type PromotionKind = "PERCENT" | "PRICE" | "BUNDLE_PRICE" | "TAKE_PAY";
+export type PromotionStatus = "ACTIVE" | "SCHEDULED" | "PAUSED" | "ENDED";
+
+/** Oferta vigente hoy, tal como la usa la caja para calcular descuentos. */
+export type ActivePromotion = {
+  id: string;
+  name: string;
+  kind: PromotionKind;
+  percent: string | null;
+  price_clp: number | null;
+  take_quantity: number | null;
+  pay_quantity: number | null;
+  product_ids: string[];
+};
+
+export type Promotion = Omit<ActivePromotion, "product_ids"> & {
+  starts_on: string;
+  ends_on: string | null;
+  active: boolean;
+  status: PromotionStatus;
+  created_by_name: string | null;
+  created_at: string;
+  products: { id: string; name: string; sale_price_clp: number | null }[];
+  times_used: number;
+  discount_total_clp: number;
+};
+
+export type PromotionInput = {
+  name: string;
+  kind: PromotionKind;
+  percent: string | null;
+  price_clp: number | null;
+  take_quantity: number | null;
+  pay_quantity: number | null;
+  starts_on: string;
+  ends_on: string | null;
+  active: boolean;
+  product_ids: string[];
+};
+
 export type PosSale = {
   id: string;
   status: "COMPLETED" | "VOIDED" | "DRAFT" | "PAYMENT_PENDING" | "CANCELLED";
+  subtotal_clp: number;
+  discount_clp: number;
   total_clp: number;
   payment_method: PaymentMethod | null;
   cash_received_clp: number | null;
@@ -456,6 +498,7 @@ export type PosSale = {
   void_reason: string | null;
   voided_by_name: string | null;
   lines: { product_id: string | null; description: string; quantity: string; unit_price_clp: number; line_total_clp: number }[];
+  discounts: { promotion_id: string | null; description: string; amount_clp: number }[];
   warnings: string[];
 };
 
@@ -463,6 +506,7 @@ export type DaySales = {
   day: string;
   count: number;
   total_clp: number;
+  discount_clp: number;
   by_method: Record<PaymentMethod, number>;
   sellers: { seller_id: string | null; seller_name: string; count: number; total_clp: number }[];
   voided_count: number;
@@ -557,6 +601,13 @@ export const api = {
     request<ImportResult>("/market/import", { method: "POST", body: json({ csv }) }),
 
   posCatalog: () => request<CatalogItem[]>("/pos/catalog"),
+  posPromotions: () => request<ActivePromotion[]>("/pos/promotions"),
+  promotions: () => request<Promotion[]>("/promotions"),
+  createPromotion: (body: PromotionInput) =>
+    request<Promotion>("/promotions", { method: "POST", body: json(body) }),
+  updatePromotion: (id: string, body: PromotionInput) =>
+    request<Promotion>(`/promotions/${id}`, { method: "PUT", body: json(body) }),
+  deletePromotion: (id: string) => request<void>(`/promotions/${id}`, { method: "DELETE" }),
   createSale: (body: {
     client_ref: string;
     lines: SaleLineInput[];

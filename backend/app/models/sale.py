@@ -54,6 +54,8 @@ class Sale(Base):
     )
     subtotal_clp: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     total_clp: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # Suma de los descuentos por ofertas: total = subtotal − descuento.
+    discount_clp: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
@@ -85,6 +87,11 @@ class Sale(Base):
         back_populates="sale",
         cascade="all, delete-orphan",
         order_by="SaleItem.created_at",
+    )
+    discounts: Mapped[list["SaleDiscount"]] = relationship(
+        "SaleDiscount",
+        cascade="all, delete-orphan",
+        order_by="SaleDiscount.created_at",
     )
 
 

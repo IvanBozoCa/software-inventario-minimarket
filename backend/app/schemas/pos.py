@@ -49,9 +49,17 @@ class SaleLineRead(BaseModel):
     line_total_clp: int
 
 
+class SaleDiscountRead(BaseModel):
+    promotion_id: UUID | None
+    description: str
+    amount_clp: int
+
+
 class PosSaleRead(BaseModel):
     id: UUID
     status: SaleStatus
+    subtotal_clp: int = 0
+    discount_clp: int = 0
     total_clp: int
     payment_method: PaymentMethod | None
     cash_received_clp: int | None = None
@@ -63,6 +71,7 @@ class PosSaleRead(BaseModel):
     void_reason: str | None
     voided_by_name: str | None
     lines: list[SaleLineRead]
+    discounts: list[SaleDiscountRead] = []
     warnings: list[str] = []
 
 
@@ -77,6 +86,7 @@ class DaySalesRead(BaseModel):
     day: date
     count: int
     total_clp: int
+    discount_clp: int = 0
     by_method: dict[str, int]
     sellers: list[SellerTotal]
     voided_count: int

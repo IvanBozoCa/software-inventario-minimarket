@@ -3,7 +3,7 @@
 > Fuente de verdad de tokens: `frontend/src/admin.css` (bloques `:root` y `@media (prefers-color-scheme: dark)`). `frontend/src/index.css` es la plantilla de Vite y `admin.css` la sobrescribe. Última revisión: 28-11-2026.
 
 ## 1. Identidad
-- Marca: cuadro "SIM" + "Inventario y precios". Tono: español de Chile, tuteo, frases cortas ("Vendes como…", "Cobrar", "Volver al carro").
+- Marca: cuadro "SIM" + "Caja e inventario" (antes "Inventario y precios", cambiado el 03-12-2026). Tono: español de Chile, tuteo, frases cortas ("Vendes como…", "Cobrar", "Volver al carro").
 - Montos en pesos chilenos sin decimales (`formatClp`); horas en hora de Chile, formato 24 h (`formatTime`).
 
 ## 2. Tokens

@@ -17,10 +17,10 @@
 ## Requiere decisión o fuera de este repositorio
 | ID | Mejora | Sev. | Notas |
 |---|---|---|---|
-| UX-115 | Destacar y filtrar productos sin stock o con poco stock | P2 | Es una función nueva: definir qué es "poco" (¿por producto?). |
-| UX-116 | Nombre en la cabecera: "Inventario y precios" ya no describe la caja | P3 | Cambio de marca: decide Ivan. |
+| UX-115b | Umbral de "Quedan pocas" por producto o configurable | P3 | Hoy es fijo en 3 unidades (`LOW_STOCK_UNITS` en `InventoryPage.tsx`). |
 
 ## Hecho
 | Fecha | ID | Cambio | Commit |
 |---|---|---|---|
 | 28-11-2026 | UX-101 a UX-111, UX-116 (README) | Ver `UX_AUDIT.md`, AUD-2026-11-28 | rama `claude/project-thread-o1feyv` |
+| 03-12-2026 | UX-115, UX-116 | Filtro y chips de stock; cabecera "Caja e inventario" | rama `claude/project-thread-o1feyv` |

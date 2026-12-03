@@ -20,13 +20,14 @@ import { hashQuery, navigate, replaceHashQuery } from "../router";
 import { findProductByCode } from "../scanner";
 import { useAutoClear } from "../useAutoClear";
 
-type Filter = "all" | "noprice" | "review" | "cost" | "market";
+type Filter = "all" | "noprice" | "review" | "stock" | "cost" | "market";
 type SortKey = "name" | "price" | "margin" | "status";
 
 const FILTER_PARAM: Record<Filter, string> = {
   all: "",
   noprice: "sin-precio",
   review: "revisar",
+  stock: "stock",
   cost: "costo",
   market: "mercado",
 };
@@ -34,6 +35,20 @@ const FILTER_PARAM: Record<Filter, string> = {
 function readFilter(value: string | null): Filter {
   const found = (Object.keys(FILTER_PARAM) as Filter[]).find((key) => FILTER_PARAM[key] === value);
   return found ?? "all";
+}
+
+/** Desde cuántas unidades se avisa "quedan pocas" (UX-115). Solo productos por unidad. */
+export const LOW_STOCK_UNITS = 3;
+
+type StockLevel = "out" | "low" | null;
+
+function stockLevel(row: OverviewRow): StockLevel {
+  if (!row.track_stock || row.quantity === null) return null;
+  const quantity = Number(row.quantity);
+  if (Number.isNaN(quantity)) return null;
+  if (quantity <= 0) return "out";
+  if (row.stock_unit === "UNIT" && quantity <= LOW_STOCK_UNITS) return "low";
+  return null;
 }
 
 function statusRank(row: OverviewRow): number {
@@ -134,6 +149,7 @@ export default function InventoryPage() {
     .filter((row) => {
       if (filter === "noprice") return row.sale_price_clp === null;
       if (filter === "review") return row.needs_review;
+      if (filter === "stock") return stockLevel(row) !== null;
       if (filter === "cost") return row.cost_pending;
       if (filter === "market") return row.market_reference_count === 0;
       return true;
@@ -214,6 +230,7 @@ export default function InventoryPage() {
   const counts = {
     noprice: rows.filter((r) => r.sale_price_clp === null).length,
     review: rows.filter((r) => r.needs_review).length,
+    stock: rows.filter((r) => stockLevel(r) !== null).length,
     cost: rows.filter((r) => r.cost_pending).length,
     market: rows.filter((r) => r.market_reference_count === 0).length,
   };
@@ -308,6 +325,14 @@ export default function InventoryPage() {
           count={counts.review}
           tone="danger"
           value="review"
+          current={filter}
+          onSelect={setFilter}
+        />
+        <FilterChip
+          label="Sin stock o pocas"
+          count={counts.stock}
+          tone="warn"
+          value="stock"
           current={filter}
           onSelect={setFilter}
         />
@@ -494,6 +519,8 @@ export default function InventoryPage() {
                       {!row.active && <span className="chip">Inactivo</span>}
                       {row.sale_price_clp === null && <span className="chip danger">Sin precio</span>}
                       {row.needs_review && <span className="chip danger">Revisar precio</span>}
+                      {stockLevel(row) === "out" && <span className="chip danger">Sin stock</span>}
+                      {stockLevel(row) === "low" && <span className="chip warn">Quedan pocas</span>}
                       {row.cost_pending && <span className="chip warn">Costo pendiente</span>}
                       {row.margins_pending && !row.cost_pending && (
                         <span className="chip warn">Márgenes sin definir</span>

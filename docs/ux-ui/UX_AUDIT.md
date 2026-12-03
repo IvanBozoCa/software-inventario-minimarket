@@ -25,8 +25,8 @@
 | UX-112 | P3 | Todas | No hay `h1`: el título de cada pantalla es `h2`. | axe `page-has-heading-one` (buena práctica) | Abierto |
 | UX-113 | P3 | Caja (carro) | El nombre repite la marca cuando ya está en el nombre ("Coca-Cola Coca-Cola Original 1,5 L"). | `despues-caja-sin-camara.png` | Abierto |
 | UX-114 | P3 | Inventario (escritorio) | Botones para ordenar columnas de 17 px de alto. | Medición; cumple 2.5.8 por espaciado, bajo la meta de 44 px | Abierto |
-| UX-115 | P2 | Inventario | Los productos con cantidad 0 o muy baja no se destacan ni se pueden filtrar (p. ej. "Sin stock"). | Recorrido; ahora que hay caja, el stock cambia solo | Requiere decisión |
-| UX-116 | P3 | README / cabecera | El README dice "SIM no es un POS" y la marca dice "Inventario y precios", pero la app ya tiene caja y ventas. | README línea 7 | README resuelto; nombre de marca requiere decisión |
+| UX-115 | P2 | Inventario | Los productos con cantidad 0 o muy baja no se destacan ni se pueden filtrar (p. ej. "Sin stock"). | Recorrido; ahora que hay caja, el stock cambia solo | Resuelto (Ivan aprobó el 03-12-2026): chips "Sin stock" (≤ 0) y "Quedan pocas" (≤ 3 unidades) y filtro "Sin stock o pocas" |
+| UX-116 | P3 | README / cabecera | El README dice "SIM no es un POS" y la marca dice "Inventario y precios", pero la app ya tiene caja y ventas. | README línea 7 | Resuelto: README al día y cabecera "Caja e inventario" (aprobado por Ivan el 03-12-2026) |
 
 ### Cambios realizados
 - **UX-101**: `CameraUnavailableError` separa el motivo (`reason`) de la sugerencia de foto; `ContinuousScanner` acepta `fallback` ("Busca los productos por nombre." en Caja, "Escribe el código aquí abajo." en Códigos) y anuncia el aviso con `role="status"`; sin cámara se oculta el video vacío.

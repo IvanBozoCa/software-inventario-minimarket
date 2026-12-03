@@ -240,7 +240,7 @@ function App() {
         <div className="admin-header-inner">
           <a className="admin-brand" href="#/" title="Ir al inventario">
             <span className="admin-brand-mark">SIM</span>{" "}
-            <span className="admin-brand-name">Inventario y precios</span>
+            <span className="admin-brand-name">Caja e inventario</span>
           </a>
           {access === "ok" && navItems.length > 1 && (
             <nav aria-label="Secciones" className="admin-nav">

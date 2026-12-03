@@ -19,11 +19,13 @@ from app.schemas.pos import (
     DaySalesRead,
     PosSaleRead,
     SaleCreate,
+    SaleDiscountRead,
     SaleLineRead,
     SellerTotal,
     VoidPayload,
 )
-from app.services import pos
+from app.schemas.promotion import ActivePromotion
+from app.services import pos, promotions
 from app.services.users import CurrentUser
 
 router = APIRouter(prefix="/pos", tags=["pos"])
@@ -33,12 +35,16 @@ def _read(sale: Sale, payment: Payment | None, warnings: list[str] | None = None
     return PosSaleRead(
         id=sale.id,
         status=sale.status,
+        subtotal_clp=sale.subtotal_clp,
+        discount_clp=sale.discount_clp or 0,
         total_clp=sale.total_clp,
         payment_method=payment.method if payment else None,
         cash_received_clp=payment.cash_received_clp if payment else None,
         change_clp=payment.change_clp if payment else None,
         seller_id=sale.seller_id,
         seller_name=sale.seller_name,
+        customer_id=sale.customer_id,
+        customer_name=sale.customer.name if sale.customer is not None else None,
         completed_at=sale.completed_at,
         voided_at=sale.voided_at,
         void_reason=sale.void_reason,
@@ -52,6 +58,10 @@ def _read(sale: Sale, payment: Payment | None, warnings: list[str] | None = None
                 line_total_clp=item.line_total_clp,
             )
             for item in sale.items
+        ],
+        discounts=[
+            SaleDiscountRead(promotion_id=item.promotion_id, description=item.description, amount_clp=item.amount_clp)
+            for item in sale.discounts
         ],
         warnings=warnings or [],
     )
@@ -90,6 +100,25 @@ def catalog(db: Session = Depends(get_db)) -> list[CatalogItem]:
     ]
 
 
+@router.get("/promotions", response_model=list[ActivePromotion])
+def active_promotions(db: Session = Depends(get_db)) -> list[ActivePromotion]:
+    """Ofertas vigentes hoy (hora de Chile), en el mismo orden que usa el cobro."""
+    return [
+        ActivePromotion(
+            id=promotion.id,
+            name=promotion.name,
+            kind=promotion.kind,
+            percent=promotion.percent,
+            price_clp=promotion.price_clp,
+            take_quantity=promotion.take_quantity,
+            pay_quantity=promotion.pay_quantity,
+            members_only=promotion.members_only,
+            product_ids=[product.id for product in promotion.products],
+        )
+        for promotion in promotions.active_promotions(db, pos.today())
+    ]
+
+
 @router.post("/sales", response_model=PosSaleRead, status_code=status.HTTP_201_CREATED)
 def create_sale(
     payload: SaleCreate,
@@ -114,6 +143,7 @@ def create_sale(
                 payment_method=payload.payment_method,
                 cash_received_clp=payload.cash_received_clp,
                 expected_total_clp=payload.expected_total_clp,
+                customer_id=payload.customer_id,
             ),
             user,
         )
@@ -150,13 +180,14 @@ def day_sales(
 
     by_method = {method.value: 0 for method in PaymentMethod}
     sellers: dict[UUID | None, SellerTotal] = {}
-    count = total = voided = 0
+    count = total = voided = discount = 0
     for sale, method in sales:
         if sale.status == SaleStatus.VOIDED:
             voided += 1
             continue
         count += 1
         total += sale.total_clp
+        discount += sale.discount_clp or 0
         if method is not None:
             by_method[method.value] += sale.total_clp
         entry = sellers.setdefault(
@@ -170,6 +201,7 @@ def day_sales(
         day=day,
         count=count,
         total_clp=total,
+        discount_clp=discount,
         by_method=by_method,
         sellers=sorted(sellers.values(), key=lambda item: item.total_clp, reverse=True),
         voided_count=voided,

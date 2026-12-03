@@ -9,6 +9,8 @@ export type Route =
   | { page: "pos" }
   | { page: "codes" }
   | { page: "sales" }
+  | { page: "offers" }
+  | { page: "club" }
   | { page: "settings" };
 
 export function parseRoute(hash: string): Route {
@@ -27,6 +29,8 @@ export function parseRoute(hash: string): Route {
   if (head === "caja") return { page: "pos" };
   if (head === "codigos") return { page: "codes" };
   if (head === "ventas") return { page: "sales" };
+  if (head === "ofertas") return { page: "offers" };
+  if (head === "club") return { page: "club" };
   if (head === "ajustes") return { page: "settings" };
   return { page: "inventory" };
 }

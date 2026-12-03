@@ -13,6 +13,9 @@ from app.routers.sales import router as sales_router
 from app.dependencies import authorize_request
 from app.routers.users import router as users_router
 from app.routers.pos import router as pos_router
+from app.routers.promotions import router as promotions_router
+from app.routers.customers import pos_router as pos_customers_router
+from app.routers.customers import router as customers_router
 
 # Cada ruta exige sesión (salvo las públicas) y respeta el rol del usuario.
 app = FastAPI(
@@ -46,6 +49,9 @@ app.include_router(sales_router)
 app.include_router(admin_security_router)
 app.include_router(users_router)
 app.include_router(pos_router)
+app.include_router(promotions_router)
+app.include_router(pos_customers_router)
+app.include_router(customers_router)
 
 
 @app.get("/health")

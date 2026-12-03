@@ -39,6 +39,8 @@ class SaleCreate(BaseModel):
     payment_method: PaymentMethod
     cash_received_clp: int | None = Field(default=None, ge=0, le=MAX_PRICE_CLP)
     expected_total_clp: int | None = Field(default=None, ge=0)
+    # Socio del club (opcional): activa las ofertas "solo socios".
+    customer_id: UUID | None = None
 
 
 class SaleLineRead(BaseModel):
@@ -49,20 +51,31 @@ class SaleLineRead(BaseModel):
     line_total_clp: int
 
 
+class SaleDiscountRead(BaseModel):
+    promotion_id: UUID | None
+    description: str
+    amount_clp: int
+
+
 class PosSaleRead(BaseModel):
     id: UUID
     status: SaleStatus
+    subtotal_clp: int = 0
+    discount_clp: int = 0
     total_clp: int
     payment_method: PaymentMethod | None
     cash_received_clp: int | None = None
     change_clp: int | None = None
     seller_id: UUID | None
     seller_name: str | None
+    customer_id: UUID | None = None
+    customer_name: str | None = None
     completed_at: datetime | None
     voided_at: datetime | None
     void_reason: str | None
     voided_by_name: str | None
     lines: list[SaleLineRead]
+    discounts: list[SaleDiscountRead] = []
     warnings: list[str] = []
 
 
@@ -77,6 +90,7 @@ class DaySalesRead(BaseModel):
     day: date
     count: int
     total_clp: int
+    discount_clp: int = 0
     by_method: dict[str, int]
     sellers: list[SellerTotal]
     voided_count: int

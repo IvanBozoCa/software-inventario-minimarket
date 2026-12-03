@@ -20,8 +20,11 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.models.payment import Payment, PaymentMethod, PaymentStatus
 from app.models.product import Product, SaleMode, StockUnit
+from app.models.customer import Customer
+from app.models.promotion import SaleDiscount
 from app.models.sale import Sale, SaleItem, SaleItemType, SaleStatus
 from app.models.stock_movement import StockMovement, StockMovementType
+from app.services import promotions
 from app.services.users import CurrentUser
 
 # Horario del negocio: los días y horas se cuentan en Chile continental.
@@ -55,6 +58,7 @@ class CheckoutIn:
     payment_method: PaymentMethod
     cash_received_clp: int | None = None
     expected_total_clp: int | None = None
+    customer_id: UUID | None = None
 
 
 @dataclass
@@ -95,7 +99,9 @@ def _line_total(quantity: Decimal, unit_price: int) -> int:
 
 def existing_sale(db: Session, client_ref: str) -> Sale | None:
     return db.scalar(
-        select(Sale).options(selectinload(Sale.items)).where(Sale.client_ref == client_ref)
+        select(Sale)
+        .options(selectinload(Sale.items), selectinload(Sale.discounts), selectinload(Sale.customer))
+        .where(Sale.client_ref == client_ref)
     )
 
 
@@ -116,7 +122,14 @@ def checkout(db: Session, data: CheckoutIn, seller: CurrentUser) -> CheckoutResu
         for product in db.scalars(select(Product).where(Product.id.in_(product_ids))).all()
     } if product_ids else {}
 
+    customer = None
+    if data.customer_id is not None:
+        customer = db.get(Customer, data.customer_id)
+        if customer is None or not customer.active:
+            raise PosError("El socio del club ya no está inscrito. Quítalo de la venta y vuelve a buscarlo.")
+
     sale = Sale(
+        customer_id=customer.id if customer else None,
         status=SaleStatus.COMPLETED,
         seller_id=seller.id,
         seller_name=seller.name,
@@ -125,6 +138,8 @@ def checkout(db: Session, data: CheckoutIn, seller: CurrentUser) -> CheckoutResu
     warnings: list[str] = []
     price_changes: list[dict[str, object]] = []
     sold: dict[UUID, Decimal] = defaultdict(Decimal)
+    # Líneas con precio de SIM: las únicas que pueden entrar en ofertas.
+    offer_pool: list[promotions.PoolItem] = []
     total = 0
 
     for line in data.lines:
@@ -148,6 +163,14 @@ def checkout(db: Session, data: CheckoutIn, seller: CurrentUser) -> CheckoutResu
             item_type = SaleItemType.PRODUCT
             if product.sale_price_clp is not None:
                 unit_price = product.sale_price_clp
+                offer_pool.append(
+                    promotions.PoolItem(
+                        product_id=str(product.id),
+                        unit_price=unit_price,
+                        quantity=quantity,
+                        whole=product.stock_unit == StockUnit.UNIT and product.sale_mode != SaleMode.WEIGHT,
+                    )
+                )
                 if line.unit_price_clp is not None and line.unit_price_clp != unit_price:
                     price_changes.append(
                         {"product_id": str(product.id), "name": product.name, "price_clp": unit_price}
@@ -180,9 +203,25 @@ def checkout(db: Session, data: CheckoutIn, seller: CurrentUser) -> CheckoutResu
         raise PriceChangedError(
             "Cambió el precio de algún producto desde que abriste la caja. Revisa el carro.", price_changes
         )
+    subtotal = total
+    rules = [
+        promotions.to_rule(promotion)
+        for promotion in promotions.active_promotions(db, today())
+        if customer is not None or not promotion.members_only
+    ]
+    applied = promotions.compute_discounts(offer_pool, rules) if offer_pool and rules else []
+    discount = min(sum(item.amount_clp for item in applied), subtotal)
+    total = subtotal - discount
+    for item in applied:
+        sale.discounts.append(
+            SaleDiscount(promotion_id=UUID(item.promotion_id), description=item.name[:200], amount_clp=item.amount_clp)
+        )
+
     if data.expected_total_clp is not None and data.expected_total_clp != total:
         raise PriceChangedError(
-            f"El total calculado es {total} y la caja mostraba {data.expected_total_clp}. Revisa el carro.", []
+            f"El total calculado es {total} y la caja mostraba {data.expected_total_clp}. "
+            "Puede que una oferta haya empezado o terminado. Revisa el carro.",
+            [],
         )
     if total <= 0:
         raise PosError("El total de la venta debe ser mayor que cero")
@@ -196,7 +235,8 @@ def checkout(db: Session, data: CheckoutIn, seller: CurrentUser) -> CheckoutResu
         change = data.cash_received_clp - total
 
     now = utc_now()
-    sale.subtotal_clp = total
+    sale.subtotal_clp = subtotal
+    sale.discount_clp = discount
     sale.total_clp = total
     sale.completed_at = now
     db.add(sale)
@@ -284,7 +324,7 @@ def list_sales(
     start, end = day_bounds(day)
     query = (
         select(Sale)
-        .options(selectinload(Sale.items))
+        .options(selectinload(Sale.items), selectinload(Sale.discounts), selectinload(Sale.customer))
         .where(Sale.completed_at >= start, Sale.completed_at < end)
         .order_by(Sale.completed_at.desc())
     )

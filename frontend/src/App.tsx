@@ -9,6 +9,8 @@ import LoginPage from "./pages/LoginPage";
 import MarketPage from "./pages/MarketPage";
 import CodesPage from "./pages/CodesPage";
 import PosPage from "./pages/PosPage";
+import OffersPage from "./pages/OffersPage";
+import ClubPage from "./pages/ClubPage";
 import ProductDetailPage from "./pages/ProductDetailPage";
 import ProductFormPage from "./pages/ProductFormPage";
 import SalesPage from "./pages/SalesPage";
@@ -54,6 +56,8 @@ const PAGE_TITLE: Record<Route["page"], string> = {
   pos: "Caja",
   codes: "Códigos de barra",
   sales: "Ventas",
+  offers: "Ofertas",
+  club: "Club de clientes",
   settings: "Ajustes",
 };
 
@@ -73,6 +77,7 @@ const NAV_ICONS = {
   market: "M3 12V4h8l10 10-8 8L3 12Zm4.5-4.5h.01",
   pos: "M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.76L20.5 8H6.2M9 20.5h.01M17 20.5h.01",
   sales: "M6 3h12v18l-3-2-3 2-3-2-3 2V3Zm3 5h6m-6 4h6m-6 4h3",
+  offers: "M19 5 5 19M7.5 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm9 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z",
   settings: "M4 6h10m4 0h2M4 12h4m4 0h8M4 18h12m4 0h0M16 4v4M10 10v4M18 16v4",
 };
 
@@ -220,18 +225,19 @@ function App() {
       icon: NAV_ICONS.inventory,
       active: ["inventory", "product", "product-new", "product-edit"].includes(route.page),
     },
+    { path: "#/ofertas", label: "Ofertas", short: "Ofertas", icon: NAV_ICONS.offers, active: route.page === "offers", admin: true },
     { path: "#/mercado", label: "Precios de mercado", short: "Mercado", icon: NAV_ICONS.market, active: route.page === "market", admin: true },
     {
       path: "#/ajustes",
       label: "Ajustes",
       short: "Ajustes",
       icon: NAV_ICONS.settings,
-      active: ["settings", "categories", "users", "codes"].includes(route.page),
+      active: ["settings", "categories", "users", "codes", "club"].includes(route.page),
       admin: true,
     },
   ];
   const navItems = allNavItems.filter((item) => isAdmin || !item.admin);
-  const adminOnlyPage = ["categories", "market", "users", "settings", "codes", "product-new", "product-edit"].includes(route.page);
+  const adminOnlyPage = ["categories", "market", "offers", "club", "users", "settings", "codes", "product-new", "product-edit"].includes(route.page);
 
   return (
     <SessionContext.Provider value={user}>
@@ -341,6 +347,8 @@ function App() {
             {route.page === "pos" && <PosPage />}
             {route.page === "codes" && <CodesPage key={window.location.hash} />}
             {route.page === "sales" && <SalesPage />}
+            {route.page === "offers" && <OffersPage />}
+            {route.page === "club" && <ClubPage />}
               </>
             )}
           </div>

@@ -30,10 +30,12 @@ _SELLER_WRITES = (
     re.compile(r"^/products/[^/]+/stock$"),
     re.compile(r"^/sales(/.*)?$"),
     re.compile(r"^/pos/sales$"),
+    # La caja inscribe socios del club.
+    re.compile(r"^/pos/customers$"),
 )
 _PRICE_WRITE = re.compile(r"^/products/[^/]+/price$")
 # Lecturas reservadas al administrador.
-_ADMIN_READS = (re.compile(r"^/users(/.*)?$"),)
+_ADMIN_READS = (re.compile(r"^/users(/.*)?$"), re.compile(r"^/customers(/.*)?$"))
 
 
 @dataclass(frozen=True)

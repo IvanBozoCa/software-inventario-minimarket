@@ -2394,3 +2394,20 @@ a.back-link {
 .pos-checkout-member {
   margin: -0.25rem 0 0.75rem;
 }
+
+/* UX-127: en 320–360 px el texto de ayuda del buscador de la caja quedaba
+   cortado ("Nombre o có"): el botón se acorta a "+ Monto". */
+@media (max-width: 340px) {
+  .pos-search input {
+    padding-inline: 0.6rem;
+  }
+  /* "libre" queda para lectores de pantalla; a la vista, "+ Monto". */
+  .pos-free-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

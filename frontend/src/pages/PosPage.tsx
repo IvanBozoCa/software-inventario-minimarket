@@ -465,7 +465,7 @@ export default function PosPage() {
             }}
           />
           <button type="button" onClick={addFreeAmount}>
-            + Monto libre
+            + Monto{" "}<span className="pos-free-word">libre</span>
           </button>
           {results.length > 0 && (
             <ul className="pos-results" aria-label="Productos encontrados">

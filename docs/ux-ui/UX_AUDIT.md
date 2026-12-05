@@ -21,8 +21,8 @@
 | UX-123 | P3 | Caja (socio) | El celular del socio se cortaba en dos líneas ("+56 9 / 1234 5678"). | `flujo-360-4-socio-ok` | Resuelto (`white-space: nowrap`) |
 | UX-124 | P3 | Ajustes → Club, Usuarios, Categorías | Solo Códigos tenía "← Ajustes", y medía 16 px de alto. | Medición; consistencia (heurística) | Resuelto: "← Ajustes" en las cuatro subpantallas, 44 px de alto |
 | UX-125 | P3 | Caja (cobrar) | Al cobrar desaparecía el socio de la vista: no se podía confirmar a quién se asociaba la compra. | Recorrido | Resuelto: "Socio: nombre" en el panel de cobro |
-| UX-126 | P3 | Caja | Sin socio indicado, la caja no avisa que un producto del carro tiene oferta "solo socios" (se pierde la ocasión de inscribir o preguntar). | Recorrido | Abierto (ver roadmap) |
-| UX-127 | P3 | Caja e Inventario en 320 px | El texto de ayuda de los buscadores queda cortado ("Nombre o có", "…marca o có"). | `despues-menu-320px.png` | Abierto |
+| UX-126 | P3 | Caja | Sin socio indicado, la caja no avisaría que un producto del carro tiene oferta "solo socios". | Recorrido incompleto | Descartado: ya existe ("Si es socio del club ahorra $398 más.", `caja-aviso-socio.png`); el recorrido inicial no lo mostró porque el chocolate se agregó con socio |
+| UX-127 | P3 | Caja e Inventario en 320 px | El texto de ayuda de los buscadores queda cortado ("Nombre o có", "…marca o có"). | `despues-menu-320px.png` | Resuelto (aprobado por Ivan el 05-12-2026): Inventario dice "Nombre, marca o código"; en la caja, bajo 340 px el botón se ve "+ Monto" (el nombre accesible sigue siendo "+ Monto libre") |
 
 ### Cambios realizados
 - `admin.css`: `--ok` más oscuro; bloque "Auditoría UX 05-12-2026" con navegación de tablet, cabecera no pegada en horizontal, barra inferior en ≤ 360 px, `.back-link` y foco de `.pos-done` / `.pos-checkout`.
@@ -40,7 +40,7 @@
 - No probado: lector de pantalla real, Lighthouse, la app publicada (requiere sesión) y la vista de un vendedor con sesión real (en local todos entran como administrador).
 
 ### Pendiente
-UX-112, UX-114, UX-126, UX-127, ver `UX_ROADMAP.md`.
+UX-112 y UX-114, ver `UX_ROADMAP.md`.
 
 ## AUD-2026-11-28 · Auditoría general tras caja, ventas y códigos
 

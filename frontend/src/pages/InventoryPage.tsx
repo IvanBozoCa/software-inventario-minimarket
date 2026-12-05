@@ -282,7 +282,7 @@ export default function InventoryPage() {
       <div className="toolbar">
         <input
           type="search"
-          placeholder="Buscar por nombre, marca o código"
+          placeholder="Nombre, marca o código"
           aria-label="Buscar producto"
           value={search}
           onChange={(event) => setSearch(event.target.value)}

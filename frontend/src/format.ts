@@ -245,10 +245,11 @@ export function productTitle(product: {
   content_unit: ContentUnit | null;
 }): string {
   const parts = [product.name];
-  if (product.brand) parts.push(product.brand);
-  if (product.variant) parts.push(product.variant);
   const content = formatContent(product.content_amount, product.content_unit);
-  if (content) parts.push(content);
+  // No repetir lo que ya dice el nombre (UX-113).
+  for (const part of [product.brand, product.variant, content]) {
+    if (part && !foldText(parts.join(" ")).includes(foldText(part))) parts.push(part);
+  }
   return parts.join(" · ");
 }
 

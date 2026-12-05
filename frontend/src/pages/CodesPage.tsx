@@ -124,7 +124,7 @@ export default function CodesPage() {
     <section className="codes">
       <div className="page-header">
         <div>
-          <a href="#/ajustes" className="muted">
+          <a href="#/ajustes" className="muted back-link">
             ← Ajustes
           </a>
           <h2>Códigos de barra</h2>

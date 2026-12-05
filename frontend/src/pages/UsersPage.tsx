@@ -99,6 +99,9 @@ export default function UsersPage() {
     <section>
       <div className="page-header">
         <div>
+          <a href="#/ajustes" className="muted back-link">
+            ← Ajustes
+          </a>
           <h2>Usuarios</h2>
           <p className="page-intro">
             Quién puede entrar a SIM. Cada persona entra con su propia cuenta de Google (o con un enlace a

@@ -2,6 +2,46 @@
 
 > La entrada más reciente va primero. Auditoría anterior (29-10-2026, 43 hallazgos, resuelta en PR #6): informe en los archivos del proyecto `sim/auditoria-ux-2026-10-29/informe.md`.
 
+## AUD-2026-12-05 · Fases nuevas: caja con ofertas, club de clientes y responsive
+
+- **Alcance**: toda la app, con foco en lo nuevo desde la auditoría anterior: ofertas en la caja (PR #16), club de clientes y socio en la caja (PR #17), Ofertas, Club, Ajustes y Códigos. Se pidió revisar que todo funcione, sea responsivo, agradable, sencillo y fácil de usar.
+- **Tipo**: auditoría + intervención.
+- **Método**: demo local (SQLite, 10 productos, 3 ofertas —3×2, 2 por $3.990 y 20 % solo socios—, 2 socios y 5 ventas); Playwright + axe-core (WCAG 2.0/2.1/2.2 A y AA + buenas prácticas) en 11 pantallas × 360, 390, 768 y 1280 px, más 320 px y celular en horizontal (740 × 360); recorridos completos en celular 360 × 740 con zona horaria de Chile: vender con ofertas, socio, efectivo y vuelto; crear oferta con errores; abrir el detalle de un socio. Contraste calculado con la fórmula WCAG.
+- **Commit base**: `d2b50f2` + rama de la auditoría anterior (`claude/project-thread-o1feyv`, PR #15, aún sin mergear).
+
+| ID | Sev. | Dónde | Problema | Evidencia / criterio | Estado |
+|---|---|---|---|---|---|
+| UX-117 | P1 | Caja (resumen de ofertas) | El verde de las ofertas aplicadas sobre su fondo verde claro tenía 4,13:1. | axe `color-contrast` (grave), 4 nodos; WCAG 1.4.3 pide 4,5:1 | Resuelto: `--ok` #1f7a4d → #17633d (5,64:1 sobre el fondo verde, 7,27:1 sobre blanco) |
+| UX-118 | P2 | Club de clientes | Cada socio se veía centrado y angosto, con el gris de "abrir" solo bajo el texto; no se notaba que la fila abre el detalle. | `antes-club.png`; la grilla del botón tomaba el ancho del texto (`justify-content: center` heredado) | Resuelto: fila de ancho completo, alineada a la izquierda, con flecha que gira al abrir |
+| UX-119 | P2 | Cabecera en tablet (768 px) y celular en horizontal | Con 6 secciones la navegación ocupaba dos líneas (~98 px). En horizontal (360 px de alto) la cabecera pegada arriba se comía más de un cuarto de la pantalla. | `antes-celular-horizontal.png`; medición | Resuelto: entre 721 y 1100 px usa los nombres cortos ("Mercado") y cabe en una línea (37 px); con menos de 480 px de alto no queda pegada |
+| UX-120 | P2 | Barra inferior en 320 px | "Inventario" no cabía y se montaba sobre "Ofertas". | `antes-menu-320px.png`; WCAG 1.4.10 (reflujo) | Resuelto: letra y relleno algo menores bajo 360 px |
+| UX-121 | P2 | Caja (cobrar y venta registrada) | Al tocar "Cobrar" y al confirmar, el botón desaparecía y el foco caía al inicio de la página: con teclado o lector de pantalla había que recorrer todo de nuevo. | `document.activeElement` = `body` tras confirmar; WCAG 2.4.3 | Resuelto: el foco pasa al cobro y luego al aviso "Venta registrada" (sin abrir el teclado del celular) |
+| UX-122 | P2 | Nueva oferta | El error aparecía al final del formulario, lejos del campo, sin marcar el campo y con el foco en "Crear oferta". | `antes-oferta-error.png`; WCAG 3.3.1 | Resuelto: el mensaje va bajo el campo, con `aria-invalid`/`aria-describedby`, y el foco salta a ese campo |
+| UX-113 | P2 (antes P3) | Caja, Ofertas, Ventas, Club | El nombre repetía la marca o el tamaño ya escritos ("Coca-Cola Original 1,5 L Coca-Cola"). Ahora se ve en más pantallas. | `antes-caja-carro.png` | Resuelto: `product_label` (API) y `productTitle` (app) no agregan lo que el nombre ya dice. Las ventas antiguas guardan el nombre con que se vendieron |
+| UX-123 | P3 | Caja (socio) | El celular del socio se cortaba en dos líneas ("+56 9 / 1234 5678"). | `flujo-360-4-socio-ok` | Resuelto (`white-space: nowrap`) |
+| UX-124 | P3 | Ajustes → Club, Usuarios, Categorías | Solo Códigos tenía "← Ajustes", y medía 16 px de alto. | Medición; consistencia (heurística) | Resuelto: "← Ajustes" en las cuatro subpantallas, 44 px de alto |
+| UX-125 | P3 | Caja (cobrar) | Al cobrar desaparecía el socio de la vista: no se podía confirmar a quién se asociaba la compra. | Recorrido | Resuelto: "Socio: nombre" en el panel de cobro |
+| UX-126 | P3 | Caja | Sin socio indicado, la caja no avisa que un producto del carro tiene oferta "solo socios" (se pierde la ocasión de inscribir o preguntar). | Recorrido | Abierto (ver roadmap) |
+| UX-127 | P3 | Caja e Inventario en 320 px | El texto de ayuda de los buscadores queda cortado ("Nombre o có", "…marca o có"). | `despues-menu-320px.png` | Abierto |
+
+### Cambios realizados
+- `admin.css`: `--ok` más oscuro; bloque "Auditoría UX 05-12-2026" con navegación de tablet, cabecera no pegada en horizontal, barra inferior en ≤ 360 px, `.back-link` y foco de `.pos-done` / `.pos-checkout`.
+- `offers.css`: fila del socio a todo el ancho con flecha; celular sin cortes.
+- `PosPage.tsx`: foco al panel de cobro y al aviso de venta registrada; socio visible al cobrar.
+- `OffersPage.tsx`: `toInput` devuelve `{ field, message }`; error bajo el campo y foco al campo.
+- `ClubPage.tsx`, `UsersPage.tsx`, `CategoriesPage.tsx`: enlace "← Ajustes".
+- `format.ts` (`productTitle`) y `backend/app/services/pos.py` (`product_label`): sin partes repetidas. Pruebas nuevas en `format.test.ts` y `backend/tests/test_pos_label.py`.
+
+### Verificación (antes → después)
+- axe en 11 pantallas × 4 anchos: sin violaciones graves ni críticas (antes 0 en pantallas vacías, pero 1 grave con el carro con ofertas). Queda `page-has-heading-one` (UX-112) y `empty-table-header` menor en Mercado.
+- Recorridos en celular: carro, socio y cobro sin violaciones (antes `color-contrast` grave); foco tras confirmar en "Venta registrada" (antes `body`); error de oferta con foco en "Nombre" (antes en el botón).
+- Sin scroll horizontal en 320, 360, 390, 768, 1280 px ni en horizontal; navegación en una línea a 740 y 768 px (antes dos); ningún rótulo cortado a 320 px.
+- Pruebas: Vitest 70/70, pytest 177/177, Playwright E2E 6 pasan y 2 omitidas (igual que antes), `tsc -b` y `eslint` sin errores.
+- No probado: lector de pantalla real, Lighthouse, la app publicada (requiere sesión) y la vista de un vendedor con sesión real (en local todos entran como administrador).
+
+### Pendiente
+UX-112, UX-114, UX-126, UX-127, ver `UX_ROADMAP.md`.
+
 ## AUD-2026-11-28 · Auditoría general tras caja, ventas y códigos
 
 - **Alcance**: toda la app web (Inventario, Nuevo producto, Caja, Ventas, Mercado, Ajustes, Categorías, Usuarios, Códigos), con foco en lo nuevo desde la auditoría anterior (caja, ventas del día, usuarios, códigos de barra).

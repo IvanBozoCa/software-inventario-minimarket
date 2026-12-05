@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { api } from "../api";
 import type { CatalogItem, Promotion, PromotionInput, PromotionKind, PromotionStatus } from "../api";
@@ -90,12 +90,24 @@ function wholeNumber(text: string): number | null {
   return digits ? Number(digits) : null;
 }
 
+type OfferField = "name" | "value" | "startsOn" | "endsOn" | "products";
+/** Error de validación junto al campo que lo causa (UX-122). */
+type FormProblem = { field?: OfferField; message: string };
+
+function problem(field: OfferField, message: string): FormProblem {
+  return { field, message };
+}
+
+function isProblem(value: PromotionInput | FormProblem): value is FormProblem {
+  return "message" in value;
+}
+
 /** Arma lo que se envía al servidor o devuelve el error para mostrar. */
-function toInput(draft: Draft): PromotionInput | string {
-  if (!draft.name.trim()) return "Escribe un nombre para la oferta (ej.: 2x1 en jabones).";
-  if (draft.products.length === 0) return "Elige al menos un producto.";
-  if (!draft.startsOn) return "Elige desde qué día vale la oferta.";
-  if (draft.endsOn && draft.endsOn < draft.startsOn) return "La fecha de término no puede ser anterior a la de inicio.";
+function toInput(draft: Draft): PromotionInput | FormProblem {
+  if (!draft.name.trim()) return problem("name", "Escribe un nombre para la oferta (ej.: 2x1 en jabones).");
+  if (draft.products.length === 0) return problem("products", "Elige al menos un producto.");
+  if (!draft.startsOn) return problem("startsOn", "Elige desde qué día vale la oferta.");
+  if (draft.endsOn && draft.endsOn < draft.startsOn) return problem("endsOn", "La fecha de término no puede ser anterior a la de inicio.");
   const base: PromotionInput = {
     name: draft.name.trim(),
     kind: draft.kind,
@@ -112,22 +124,22 @@ function toInput(draft: Draft): PromotionInput | string {
   if (draft.kind === "PERCENT") {
     const parsed = parseLocaleNumber(draft.percent);
     const value = parsed ? Number(parsed) : NaN;
-    if (!(value > 0 && value < 100)) return "El descuento debe ser un porcentaje entre 1 y 99 (ej.: 20).";
+    if (!(value > 0 && value < 100)) return problem("value", "El descuento debe ser un porcentaje entre 1 y 99 (ej.: 20).");
     return { ...base, percent: String(Math.round(value * 100) / 100) };
   }
   const price = wholeNumber(draft.price);
   if (draft.kind === "PRICE") {
-    if (!price) return "Escribe el precio oferta.";
+    if (!price) return problem("value", "Escribe el precio oferta.");
     return { ...base, price_clp: price };
   }
   const take = wholeNumber(draft.take);
-  if (!take || take < 2) return "La oferta debe ser de al menos 2 unidades.";
+  if (!take || take < 2) return problem("value", "La oferta debe ser de al menos 2 unidades.");
   if (draft.kind === "BUNDLE_PRICE") {
-    if (!price) return "Escribe el precio del pack.";
+    if (!price) return problem("value", "Escribe el precio del pack.");
     return { ...base, take_quantity: take, price_clp: price };
   }
   const pay = wholeNumber(draft.pay);
-  if (!pay || pay >= take) return "Debe pagar menos unidades de las que lleva (ej.: lleva 2, paga 1).";
+  if (!pay || pay >= take) return problem("value", "Debe pagar menos unidades de las que lleva (ej.: lleva 2, paga 1).");
   return { ...base, take_quantity: take, pay_quantity: pay };
 }
 
@@ -171,7 +183,8 @@ export default function OffersPage() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
-  const [formError, setFormError] = useState("");
+  const [formError, setFormError] = useState<FormProblem | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
@@ -255,13 +268,36 @@ export default function OffersPage() {
     return [...names].filter((name) => foldText(name).includes(text)).slice(0, 3);
   }, [catalog, search]);
 
+  /** Marca el campo con error y lo asocia al mensaje (WCAG 3.3.1). */
+  function fieldProps(field: OfferField) {
+    const invalid = formError?.field === field;
+    return {
+      "data-field": field,
+      "aria-invalid": invalid || undefined,
+      "aria-describedby": invalid ? "offer-error" : undefined,
+    };
+  }
+
+  function errorFor(field: OfferField) {
+    return formError?.field === field ? (
+      <p className="field-error" id="offer-error" role="alert">
+        {formError.message}
+      </p>
+    ) : null;
+  }
+
   async function save(event: FormEvent) {
     event.preventDefault();
     if (!draft) return;
     const input = toInput(draft);
-    if (typeof input === "string") return setFormError(input);
+    if (isProblem(input)) {
+      setFormError(input);
+      // Lleva el foco al campo con el error para corregirlo de inmediato.
+      formRef.current?.querySelector<HTMLElement>(`[data-field="${input.field}"]`)?.focus();
+      return;
+    }
     setBusy(true);
-    setFormError("");
+    setFormError(null);
     try {
       if (draft.id) {
         await api.updatePromotion(draft.id, input);
@@ -277,7 +313,7 @@ export default function OffersPage() {
       setDraft(null);
       await reload();
     } catch (err) {
-      setFormError((err as Error).message);
+      setFormError({ message: (err as Error).message });
     } finally {
       setBusy(false);
     }
@@ -285,7 +321,7 @@ export default function OffersPage() {
 
   async function setActive(promotion: Promotion, active: boolean) {
     const input = toInput({ ...toDraft(promotion, catalog), active });
-    if (typeof input === "string") return setError(input);
+    if (isProblem(input)) return setError(input.message);
     setBusy(true);
     try {
       await api.updatePromotion(promotion.id, input);
@@ -332,7 +368,7 @@ export default function OffersPage() {
             className="primary"
             onClick={() => {
               setDraft(emptyDraft());
-              setFormError("");
+              setFormError(null);
             }}
           >
             Nueva oferta
@@ -344,7 +380,7 @@ export default function OffersPage() {
       {notice && <Alert kind="ok">{notice}</Alert>}
 
       {draft && (
-        <form className="card offer-form" onSubmit={save} noValidate>
+        <form className="card offer-form" onSubmit={save} noValidate ref={formRef}>
           <h3>{draft.id ? "Editar oferta" : "Nueva oferta"}</h3>
           <label className="field">
             Nombre (se ve en la caja)
@@ -353,9 +389,11 @@ export default function OffersPage() {
               maxLength={120}
               autoComplete="off"
               placeholder="Ej.: 2x1 en jabones"
+              {...fieldProps("name")}
               onChange={(e) => setDraft({ ...draft, name: e.target.value })}
             />
           </label>
+          {errorFor("name")}
 
           <fieldset className="offer-kinds">
             <legend>Tipo de oferta</legend>
@@ -383,6 +421,7 @@ export default function OffersPage() {
                 <input
                   inputMode="decimal"
                   value={draft.percent}
+                  {...fieldProps("value")}
                   placeholder="20"
                   onChange={(e) => setDraft({ ...draft, percent: e.target.value })}
                 />
@@ -394,6 +433,7 @@ export default function OffersPage() {
                 <input
                   inputMode="numeric"
                   value={draft.take}
+                  {...fieldProps("value")}
                   onChange={(e) => setDraft({ ...draft, take: e.target.value.replace(/\D/g, "").slice(0, 2) })}
                 />
               </label>
@@ -404,6 +444,7 @@ export default function OffersPage() {
                 <input
                   inputMode="numeric"
                   value={draft.pay}
+                  {...fieldProps("value")}
                   onChange={(e) => setDraft({ ...draft, pay: e.target.value.replace(/\D/g, "").slice(0, 2) })}
                 />
               </label>
@@ -414,12 +455,14 @@ export default function OffersPage() {
                 <input
                   inputMode="numeric"
                   value={draft.price}
+                  {...fieldProps("value")}
                   placeholder="2990"
                   onChange={(e) => setDraft({ ...draft, price: e.target.value.replace(/\D/g, "").slice(0, 9) })}
                 />
               </label>
             )}
           </div>
+          {errorFor("value")}
 
           <div className="offer-dates">
             <label className="field">
@@ -427,6 +470,7 @@ export default function OffersPage() {
               <input
                 type="date"
                 value={draft.startsOn}
+                {...fieldProps("startsOn")}
                 onChange={(e) => setDraft({ ...draft, startsOn: e.target.value })}
               />
             </label>
@@ -436,10 +480,13 @@ export default function OffersPage() {
                 type="date"
                 value={draft.endsOn}
                 min={draft.startsOn}
+                {...fieldProps("endsOn")}
                 onChange={(e) => setDraft({ ...draft, endsOn: e.target.value })}
               />
             </label>
           </div>
+          {errorFor("startsOn")}
+          {errorFor("endsOn")}
           <p className="hint">Los días se cuentan en hora de Chile y ambos días se incluyen.</p>
 
           <label className="check">
@@ -458,6 +505,7 @@ export default function OffersPage() {
                 type="search"
                 value={search}
                 placeholder="Buscar producto o categoría"
+                {...fieldProps("products")}
                 enterKeyHint="search"
                 onChange={(e) => setSearch(e.target.value)}
                 onKeyDown={(e) => {
@@ -492,6 +540,7 @@ export default function OffersPage() {
                 ))}
               </ul>
             )}
+            {errorFor("products")}
             {draft.products.length === 0 ? (
               <p className="hint">Todavía no hay productos. Busca por nombre, código o categoría.</p>
             ) : (
@@ -521,7 +570,7 @@ export default function OffersPage() {
               {warning}
             </Alert>
           ))}
-          {formError && <Alert kind="danger">{formError}</Alert>}
+          {formError && !formError.field && <Alert kind="danger">{formError.message}</Alert>}
 
           <div className="actions">
             <button type="submit" className="primary" disabled={busy}>
@@ -566,7 +615,7 @@ export default function OffersPage() {
                 disabled={busy}
                 onClick={() => {
                   setDraft(toDraft(promotion, catalog));
-                  setFormError("");
+                  setFormError(null);
                   window.scrollTo?.({ top: 0, behavior: "smooth" });
                 }}
               >

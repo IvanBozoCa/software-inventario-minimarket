@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CameraUnavailableError } from "./scanner";
-import { formatTime, parseInstant, todayIso } from "./format";
+import { formatTime, parseInstant, productTitle, todayIso } from "./format";
 
 describe("fechas de la API (UX-106)", () => {
   it("lee como UTC una fecha sin zona, igual que una con zona", () => {
@@ -28,5 +28,18 @@ describe("hoy en hora de Chile (UX-107)", () => {
     // 00:13 UTC del 28 = 21:13 del 27 en Chile.
     expect(todayIso(new Date("2026-11-28T00:13:00Z"))).toBe("2026-11-27");
     expect(todayIso(new Date("2026-11-28T12:00:00Z"))).toBe("2026-11-28");
+  });
+});
+
+describe("nombre del producto (UX-113)", () => {
+  it("no repite la marca ni el contenido que ya están en el nombre", () => {
+    expect(
+      productTitle({ name: "Coca-Cola Original 1,5 L", brand: "Coca-Cola", variant: null, content_amount: "1.5", content_unit: "L" }),
+    ).toBe("Coca-Cola Original 1,5 L");
+  });
+  it("agrega la marca cuando el nombre no la trae", () => {
+    expect(productTitle({ name: "Leche entera", brand: "Colún", variant: null, content_amount: null, content_unit: null })).toBe(
+      "Leche entera · Colún",
+    );
   });
 });

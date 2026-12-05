@@ -264,3 +264,41 @@ button.club-head:hover {
 .club-detail > .hint {
   margin-top: 0.9rem;
 }
+
+/* UX-118: la fila del socio usaba el ancho del texto y quedaba centrada;
+   ahora ocupa toda la tarjeta, alineada a la izquierda, con una flecha
+   que indica que se abre el detalle. */
+.club-list button.club-head {
+  position: relative;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
+  padding-right: 2rem;
+}
+.club-list button.club-head::after {
+  content: "";
+  position: absolute;
+  right: 0.4rem;
+  top: 50%;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-70%) rotate(45deg);
+  transition: transform 150ms ease;
+  opacity: 0.6;
+}
+.club-list button.club-head[aria-expanded="true"]::after {
+  transform: translateY(-30%) rotate(-135deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .club-list button.club-head::after {
+    transition: none;
+  }
+}
+
+/* UX-123: el celular del socio no se corta entre "9" y "1234". */
+.pos-member-chip .muted,
+.club-head .muted:first-of-type {
+  white-space: nowrap;
+}

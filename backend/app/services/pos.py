@@ -8,6 +8,7 @@ si la señal se corta y se reintenta, la venta no se duplica.
 
 from __future__ import annotations
 
+import unicodedata
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta, timezone
@@ -72,13 +73,24 @@ def utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def _fold(text: str) -> str:
+    """Minúsculas y sin tildes, para comparar textos."""
+    normalized = unicodedata.normalize("NFD", text.casefold())
+    return "".join(char for char in normalized if unicodedata.category(char) != "Mn")
+
+
 def product_label(product: Product) -> str:
-    parts = [product.name, product.brand, product.variant]
+    parts = [product.brand, product.variant]
     if product.content_amount is not None and product.content_unit is not None:
         amount = f"{Decimal(product.content_amount).normalize():f}".replace(".", ",")
         unit = {"G": "g", "KG": "kg", "ML": "ml", "L": "L", "UNIT": "u."}.get(product.content_unit.value, "")
         parts.append(f"{amount} {unit}".strip())
-    return " ".join(part for part in parts if part)[:200]
+    # No repetir lo que ya dice el nombre ("Coca-Cola Original 1,5 L Coca-Cola").
+    label = [product.name]
+    for part in parts:
+        if part and _fold(part) not in _fold(" ".join(label)):
+            label.append(part)
+    return " ".join(label)[:200]
 
 
 def _quantity(value: Decimal, product: Product | None) -> Decimal:

@@ -239,6 +239,9 @@ export default function ClubPage() {
     <section className="club">
       <div className="page-header">
         <div>
+          <a href="#/ajustes" className="muted back-link">
+            ← Ajustes
+          </a>
           <h2>Club de clientes</h2>
           <p className="page-intro">
             Los socios se inscriben en la caja con su celular. Aquí ves quiénes vuelven, cuánto gastan y qué

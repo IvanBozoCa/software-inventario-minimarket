@@ -140,6 +140,9 @@ export default function CategoriesPage() {
     <section>
       <div className="page-header">
         <div>
+          <a href="#/ajustes" className="muted back-link">
+            ← Ajustes
+          </a>
           <h2>Categorías y márgenes</h2>
           <p className="page-intro">
             Cada categoría define el margen mínimo objetivo y el margen superior de referencia (sobre el

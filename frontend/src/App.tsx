@@ -244,11 +244,9 @@ function App() {
     <div className={`admin-shell${access === "ok" && navItems.length > 1 ? " with-nav" : ""}`}>
       <header className="admin-header">
         <div className="admin-header-inner">
-          <a className="admin-brand" href="#/" aria-label="SIM, ir al inventario">
-            <span className="admin-brand-mark" aria-hidden="true">
-              SIM
-            </span>
-            <span className="admin-brand-name">Inventario y precios</span>
+          <a className="admin-brand" href="#/" title="Ir al inventario">
+            <span className="admin-brand-mark">SIM</span>{" "}
+            <span className="admin-brand-name">Caja e inventario</span>
           </a>
           {access === "ok" && navItems.length > 1 && (
             <nav aria-label="Secciones" className="admin-nav">

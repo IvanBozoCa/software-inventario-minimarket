@@ -3,14 +3,14 @@ import { api } from "../api";
 import type { DaySales, PaymentMethod, PosSale } from "../api";
 import { Alert } from "../components/Alert";
 import "./offers.css";
-import { formatClp, todayIso } from "../format";
+import { formatClp, formatTime, todayIso } from "../format";
 import { useSession } from "../session";
 import { useAutoClear } from "../useAutoClear";
 import { METHOD_LABEL } from "../pos";
 
 function time(value: string | null): string {
   if (!value) return "";
-  return new Date(value).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" });
+  return formatTime(value);
 }
 
 function quantity(value: string): string {

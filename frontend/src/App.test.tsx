@@ -225,6 +225,27 @@ describe("App", () => {
     expect(screen.getByText("Conectado")).toBeInTheDocument();
   });
 
+  it("marca y filtra los productos sin stock o con pocas unidades (UX-115)", async () => {
+    mockApi({
+      "GET /auth/status": () => jsonResponse({ required: false, authenticated: true, expires_at: null }),
+      "GET /categories": () => jsonResponse([]),
+      "GET /products/overview": () =>
+        jsonResponse([
+          { ...overviewRow, quantity: "0" },
+          { ...overviewRow, id: "22222222-2222-2222-2222-222222222222", name: "Bebida limón", quantity: "2" },
+          { ...overviewRow, id: "33333333-3333-3333-3333-333333333333", name: "Bebida naranja", quantity: "40" },
+        ]),
+    });
+
+    render(<App />);
+
+    expect(await screen.findByText("Sin stock")).toBeInTheDocument();
+    expect(screen.getByText("Quedan pocas")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Sin stock o pocas (2)" }));
+    expect(screen.queryByText("Bebida naranja")).not.toBeInTheDocument();
+    expect(screen.getByText("Bebida limón")).toBeInTheDocument();
+  });
+
   it("pone precio y corrige la cantidad directo desde el inventario", async () => {
     const OTHER_ID = "22222222-2222-2222-2222-222222222222";
     const calls = mockApi({

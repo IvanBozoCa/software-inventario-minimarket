@@ -120,7 +120,7 @@ export default function ProductDetailPage({ productId }: { productId: string }) 
     <section>
       <div className="page-header">
         <div>
-          <a href="#/" className="muted">
+          <a href="#/" className="muted back-link">
             ← Inventario
           </a>
           <h2>

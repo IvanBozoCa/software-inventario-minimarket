@@ -97,12 +97,22 @@ export default function PosPage() {
   const [done, setDone] = useState<PosSale | null>(null);
   const focusKey = useRef<string | null>(null);
   const checkoutRef = useRef<HTMLDivElement>(null);
+  const doneRef = useRef<HTMLDivElement>(null);
   const checkoutId = checkout?.ref;
+  const doneId = done?.id;
 
   // En el celular el cobro queda bajo el carro: se lleva a la vista al abrirlo.
   useEffect(() => {
-    if (checkoutId) checkoutRef.current?.scrollIntoView?.({ block: "end", behavior: "smooth" });
+    if (!checkoutId) return;
+    checkoutRef.current?.scrollIntoView?.({ block: "end", behavior: "smooth" });
+    // El botón "Cobrar" desaparece: el foco pasa al cobro para no perderse (UX-121).
+    checkoutRef.current?.focus({ preventScroll: true });
   }, [checkoutId]);
+
+  // Tras confirmar, el foco va al aviso de venta registrada, sin abrir el teclado (UX-121).
+  useEffect(() => {
+    if (doneId) doneRef.current?.focus({ preventScroll: true });
+  }, [doneId]);
 
   const loadPromotions = useCallback(() => {
     api
@@ -391,7 +401,7 @@ export default function PosPage() {
       )}
 
       {done && (
-        <div className="card pos-done" role="status">
+        <div className="card pos-done" role="status" tabIndex={-1} ref={doneRef}>
           <h3>Venta registrada · {formatClp(done.total_clp)}</h3>
           {done.discount_clp > 0 && <p className="pos-offer-tag">Ahorro por ofertas: {formatClp(done.discount_clp)}</p>}
           {done.customer_name && <p className="muted">Socio: {done.customer_name}</p>}
@@ -439,7 +449,7 @@ export default function PosPage() {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar producto por nombre o código"
+            placeholder="Nombre o código"
             aria-label="Buscar producto"
             enterKeyHint="search"
             onKeyDown={(e) => {
@@ -455,10 +465,10 @@ export default function PosPage() {
             }}
           />
           <button type="button" onClick={addFreeAmount}>
-            + Monto libre
+            + Monto{" "}<span className="pos-free-word">libre</span>
           </button>
           {results.length > 0 && (
-            <ul className="pos-results" role="listbox" aria-label="Productos encontrados">
+            <ul className="pos-results" aria-label="Productos encontrados">
               {results.map((item) => (
                 <li key={item.id}>
                   <button
@@ -615,7 +625,7 @@ export default function PosPage() {
                       <button type="button" aria-label={`Una menos de ${line.label}`} onClick={() => step(line, -1)}>
                         −
                       </button>
-                      <span aria-label={`Cantidad de ${line.label}`}>{line.quantity}</span>
+                      <output aria-label={`Cantidad de ${line.label}`}>{line.quantity}</output>
                       <button type="button" aria-label={`Una más de ${line.label}`} onClick={() => step(line, 1)}>
                         +
                       </button>
@@ -681,8 +691,13 @@ export default function PosPage() {
       {error && <Alert kind="danger">{error}</Alert>}
 
       {checkout && (
-        <div className="card pos-checkout" ref={checkoutRef}>
+        <div className="card pos-checkout" ref={checkoutRef} tabIndex={-1}>
           <h3>Cobrar {formatClp(total)}</h3>
+          {member && (
+            <p className="muted pos-checkout-member">
+              Socio: <strong>{member.name}</strong>
+            </p>
+          )}
           <div className="pos-methods" role="radiogroup" aria-label="Medio de pago">
             {(Object.keys(METHOD_LABEL) as PaymentMethod[]).map((method) => (
               <button

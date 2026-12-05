@@ -4,9 +4,11 @@ Aplicación web local para que el administrador de un minimarket (Pichilemu,
 Región de O'Higgins) lleve su inventario, registre precios y costos, y decida
 precios de venta con información de rentabilidad y referencias de mercado.
 
-**SIM no es un POS.** La caja registradora, las ventas, los cobros y el escaneo
-de códigos que existían en la etapa anterior del proyecto quedaron fuera del
-producto actual (el código se conserva en `frontend/src/legacy/`, sin montar).
+**Caja y ventas.** Desde noviembre de 2026 SIM también tiene una caja para el
+celular (escanear o buscar productos, cobrar en efectivo, tarjeta o
+transferencia, ver las ventas del día) y cuentas de vendedor con permisos
+limitados. La boleta todavía se emite aparte. El código de la caja antigua se
+conserva en `frontend/src/legacy/`, sin montar.
 
 ## Qué hace el MVP
 
